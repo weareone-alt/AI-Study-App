@@ -10,41 +10,52 @@
 - [x] Responsive shell (mobile-first)
 - [x] PWA manifest
 
-## Milestone 2: UI Foundation ← current
+## Milestone 2: UI Foundation ✓
 
-- [ ] App shell layout (header, navigation, main content area)
-- [ ] Dark mode toggle
-- [ ] Mobile navigation
-- [ ] Base pages (Home, Dashboard, Upload, Study, Settings)
-- [ ] Design system tokens and typography
-- [ ] Empty state components (no uploads, no quizzes, no flashcards)
-- [ ] Loading, error, and not-found pages (`loading.tsx`, `error.tsx`, `not-found.tsx`)
-- [ ] Settings page (theme preference, app preferences, future AI settings — no account/profile)
-- [ ] Accessibility (keyboard nav, aria labels, color contrast, screen reader support)
+- [x] App shell layout (header, navigation, main content area)
+- [x] Dark mode toggle
+- [x] Mobile navigation
+- [x] Base pages (Home, Dashboard, Upload, Study, Settings)
+- [x] Design system tokens and typography
+- [x] Empty state components (no uploads, no quizzes, no flashcards)
+- [x] Loading, error, and not-found pages (`loading.tsx`, `error.tsx`, `not-found.tsx`)
+- [x] Settings page (theme preference, app preferences, future AI settings — no account/profile)
+- [x] Accessibility (keyboard nav, aria labels, color contrast, screen reader support)
 
-## Milestone 3: File Upload System
+## Milestone 3: File Upload System ✓
 
-- [ ] Drag-and-drop upload component
-- [ ] File type validation (PDF, DOCX, PPTX, TXT, MD, images)
-- [ ] Upload progress indicator
-- [ ] File preview
+- [x] Drag-and-drop upload component
+- [x] File type validation (PDF, Word, PowerPoint, TXT, MD, images)
+- [x] File size validation (250MB per file, 50 files max)
+- [x] File list with preview info and remove action
+- [x] Configurable upload constants
+- [x] Upload status types (ready, validating, error, processing, completed)
+- [x] Progress field prepared for future backend uploads
 
-## Milestone 4: Document Processing
+## Milestone 4: Document Processing ✓
 
-- [ ] Text extraction from uploaded files
-- [ ] Content chunking and preparation
-- [ ] Processing status UI
+- [x] PDF text extraction (pdf-parse)
+- [x] DOCX text extraction (mammoth)
+- [x] TXT/MD text reading
+- [x] Text cleaning and normalization
+- [x] Text chunking for AI preparation
+- [x] ProcessedDocument type (id, filename, fileType, fileSize, text, wordCount, characterCount, chunks, createdAt, status)
+- [x] Server action for processing
+- [x] Processing status UI (processing → completed with word/chunk count)
+- [x] Error handling for unsupported/empty files
 
-## Milestone 5: AI Study Generation
+## Milestone 5: AI Study Generation ← current
 
-- [ ] AI service integration
-- [ ] Summary generation
-- [ ] Flashcard generation
-- [ ] Quiz generation
-  - [ ] Quiz config layer (count, difficulty, question types, mode, topics)
-  - [ ] AI quiz prompt construction (separate from config)
-  - [ ] Response parsing and validation
-- [ ] Study guide generation
+- [ ] Provider-independent AI client (AIProvider interface)
+- [ ] Anthropic provider (Claude Haiku/Sonnet)
+- [ ] OpenAI provider stub (prepared for future)
+- [ ] Single-request study pack generation
+- [ ] QuizConfig support (questionCount, difficulty, questionTypes)
+- [ ] Combined prompt template (summary + flashcards + quiz + study guide + glossary)
+- [ ] JSON response parsing and validation
+- [ ] Generation status tracking (idle, generating, completed, error)
+- [ ] Server action for generation
+- [ ] Generate Study Pack button in upload flow
 
 ## Milestone 6: Study Experience
 
