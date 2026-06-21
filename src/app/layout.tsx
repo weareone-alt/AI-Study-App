@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { DebugPanel } from "@/components/debug/debug-panel";
+import { GlobalErrorBoundary } from "@/components/error-boundary-wrapper";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import "./globals.css";
@@ -58,7 +60,10 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <GlobalErrorBoundary>{children}</GlobalErrorBoundary>
+          <DebugPanel />
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import { logWarning } from "@/lib/debug";
 import {
   TYPE_ALIASES,
   VALID_DIFFICULTIES,
@@ -38,11 +39,11 @@ function validateQuestion(raw: unknown): ValidatedQuizQuestion | null {
   let options: string[] | undefined;
 
   if (type === "multiple_choice") {
-    const mcOptions = fixMultipleChoiceOptions(item.options, correctAnswer);
-    if (!mcOptions) return null;
-    correctAnswer = ensureAnswerInOptions(mcOptions, correctAnswer);
+    const mcResult = fixMultipleChoiceOptions(item.options, correctAnswer);
+    if (!mcResult) return null;
+    correctAnswer = ensureAnswerInOptions(mcResult.options, mcResult.answer);
     if (!correctAnswer) return null;
-    options = shuffle(mcOptions);
+    options = shuffle(mcResult.options);
   }
 
   if (type === "true_false") {
@@ -83,10 +84,15 @@ function extractString(
   return null;
 }
 
+interface MCFixResult {
+  options: string[];
+  answer: string;
+}
+
 function fixMultipleChoiceOptions(
   raw: unknown,
   correctAnswer: string
-): string[] | null {
+): MCFixResult | null {
   if (!Array.isArray(raw)) return null;
 
   const options = raw
@@ -95,13 +101,52 @@ function fixMultipleChoiceOptions(
 
   if (options.length < 2) return null;
 
+  // Exact match first — before any fallback resolution
+  if (options.includes(correctAnswer)) {
+    return {
+      options: padOptions(options, correctAnswer),
+      answer: correctAnswer,
+    };
+  }
+
+  // Case-insensitive exact match
+  const ciMatch = options.find(
+    (o) => o.toLowerCase() === correctAnswer.toLowerCase()
+  );
+  if (ciMatch) {
+    return { options: padOptions(options, ciMatch), answer: ciMatch };
+  }
+
+  // Fallback: numeric index
   if (/^\d+$/.test(correctAnswer)) {
     const idx = parseInt(correctAnswer, 10);
     const resolved = options[idx] ?? options[idx - 1];
-    if (resolved) return padOptions(options, resolved);
+    if (resolved) {
+      logWarning(
+        "Quiz Validator",
+        "Numeric index answer resolved as fallback",
+        {
+          stage: "Validate",
+          details: { original: correctAnswer, resolved, index: idx },
+        }
+      );
+      return { options: padOptions(options, resolved), answer: resolved };
+    }
   }
 
-  return padOptions(options, correctAnswer);
+  if (/^[a-dA-D]$/.test(correctAnswer)) {
+    const idx = correctAnswer.toLowerCase().charCodeAt(0) - 97;
+    const resolved = options[idx];
+    if (resolved) {
+      logWarning("Quiz Validator", "Letter answer resolved as fallback", {
+        stage: "Validate",
+        details: { original: correctAnswer, resolved, index: idx },
+      });
+      return { options: padOptions(options, resolved), answer: resolved };
+    }
+  }
+
+  return { options: padOptions(options, correctAnswer), answer: correctAnswer };
 }
 
 function padOptions(options: string[], correctAnswer: string): string[] {

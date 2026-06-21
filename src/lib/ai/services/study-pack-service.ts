@@ -11,6 +11,7 @@ import {
   buildStudyPackSystemPrompt,
   buildStudyPackUserPrompt,
 } from "@/prompts/study-pack";
+import { logAIEvent, logError, logWarning } from "@/lib/debug";
 
 const MAX_INPUT_LENGTH = 100_000;
 const SERVICE_TIMEOUT_MS = 60000;
@@ -20,7 +21,18 @@ export async function generateStudyPackService(
   filename: string
 ): Promise<ServiceResult<StudyPack>> {
   const start = Date.now();
-  console.log(`[StudyPackService] Starting generation for "${filename}"`);
+  const requestId = `sp_${crypto.randomUUID().slice(0, 8)}`;
+
+  logAIEvent({
+    feature: "Study Pack",
+    stage: "Start",
+    message: `Generation started for "${filename}"`,
+    details: {
+      requestId,
+      filenameLength: filename.length,
+      inputLength: text.trim().length,
+    },
+  });
 
   const trimmed = text.trim();
   if (!trimmed) {
@@ -33,7 +45,7 @@ export async function generateStudyPackService(
       : trimmed;
 
   const { data: studyPack, usedFallback } = await withRetry(
-    () => generateWithPipeline(inputText, filename),
+    () => generateWithPipeline(inputText, filename, requestId),
     {
       retries: 1,
       fallback: () => fallbackStudyPack(filename),
@@ -44,22 +56,38 @@ export async function generateStudyPackService(
   const elapsed = Date.now() - start;
 
   if (usedFallback) {
-    console.log(`[StudyPackService] Fallback used — ${elapsed}ms`);
+    logWarning("Study Pack", "Fallback used", {
+      stage: "Final",
+      details: { requestId },
+      durationMs: elapsed,
+    });
     return {
       success: false,
       error: "AI generation temporarily unavailable. Please try again later.",
     };
   }
 
-  console.log(
-    `[StudyPackService] Success — ${elapsed}ms — ${studyPack.flashcards.length} flashcards, ${studyPack.glossary.length} terms`
-  );
+  logAIEvent({
+    feature: "Study Pack",
+    stage: "Final",
+    message: "Generation complete",
+    details: {
+      requestId,
+      flashcards: studyPack.flashcards.length,
+      studyGuide: studyPack.studyGuide.length,
+      glossary: studyPack.glossary.length,
+      summaryLength: studyPack.summary.length,
+    },
+    durationMs: elapsed,
+  });
+
   return { success: true, data: studyPack };
 }
 
 async function generateWithPipeline(
   inputText: string,
-  filename: string
+  filename: string,
+  requestId: string
 ): Promise<StudyPack> {
   const orchestrator = getOrchestrator();
 
@@ -74,15 +102,71 @@ async function generateWithPipeline(
     "StudyPackService"
   );
 
+  logAIEvent({
+    feature: "Study Pack",
+    stage: "AI Response",
+    message: "Response received",
+    details: {
+      requestId,
+      provider: response.provider,
+      responseLength: response.text.length,
+    },
+    durationMs: response.latencyMs,
+  });
+
   const parsed = parseStudyPackResponse(response.text);
   if (!parsed.ok) {
+    logError("Study Pack", "Parse failed", {
+      stage: "Parse",
+      details: { requestId, rawPreview: parsed.rawPreview },
+    });
     throw new Error("Failed to parse AI response.");
   }
 
-  const validated = validateStudyPack(
-    parsed.data as unknown as Record<string, unknown>
-  );
+  const rawData = parsed.data as unknown as Record<string, unknown>;
+  const flashcardsRaw = Array.isArray(rawData.flashcards)
+    ? rawData.flashcards.length
+    : 0;
+  const glossaryRaw = Array.isArray(rawData.glossary)
+    ? rawData.glossary.length
+    : 0;
+
+  logAIEvent({
+    feature: "Study Pack",
+    stage: "Parse",
+    message: "Parsed successfully",
+    details: { requestId, flashcardsRaw, glossaryRaw },
+  });
+
+  const validated = validateStudyPack(rawData);
+
+  logAIEvent({
+    feature: "Study Pack",
+    stage: "Validate",
+    message: "Validated",
+    details: {
+      requestId,
+      flashcards: validated.flashcards.length,
+      studyGuide: validated.studyGuide.length,
+      glossary: validated.glossary.length,
+      flashcardsLost: flashcardsRaw - validated.flashcards.length,
+      glossaryLost: glossaryRaw - validated.glossary.length,
+    },
+  });
+
   const normalized = normalizeStudyPack(validated);
+
+  logAIEvent({
+    feature: "Study Pack",
+    stage: "Normalize",
+    message: "Normalized",
+    details: {
+      requestId,
+      flashcards: normalized.flashcards.length,
+      studyGuide: normalized.studyGuide.length,
+      glossary: normalized.glossary.length,
+    },
+  });
 
   return {
     id: crypto.randomUUID(),

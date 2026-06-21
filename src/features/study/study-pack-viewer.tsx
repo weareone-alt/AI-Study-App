@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/empty-state";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/hooks/use-mounted";
@@ -107,13 +108,19 @@ export function StudyPackViewer({ packId }: { packId: string }) {
       </div>
 
       <div id={`panel-${activeTab}`} role="tabpanel" aria-label={activeTab}>
-        {activeTab === "summary" && <SummaryTab summary={pack.summary} />}
-        {activeTab === "flashcards" && (
-          <FlashcardTab flashcards={pack.flashcards} />
-        )}
-        {activeTab === "quiz" && <QuizTab sourceText={pack.sourceText ?? ""} />}
-        {activeTab === "guide" && <StudyGuideTab sections={pack.studyGuide} />}
-        {activeTab === "glossary" && <GlossaryTab terms={pack.glossary} />}
+        <ErrorBoundary feature={`Study:${activeTab}`} fallbackHome="/study">
+          {activeTab === "summary" && <SummaryTab summary={pack.summary} />}
+          {activeTab === "flashcards" && (
+            <FlashcardTab flashcards={pack.flashcards} />
+          )}
+          {activeTab === "quiz" && (
+            <QuizTab sourceText={pack.sourceText ?? ""} />
+          )}
+          {activeTab === "guide" && (
+            <StudyGuideTab sections={pack.studyGuide} />
+          )}
+          {activeTab === "glossary" && <GlossaryTab terms={pack.glossary} />}
+        </ErrorBoundary>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { AIProvider, AIProviderName } from "../ai-client";
+import { logError, logInfo } from "@/lib/debug";
 import { buildCompletionRequest } from "./ai-request";
 import {
   DEFAULT_ORCHESTRATOR_CONFIG,
@@ -76,7 +77,10 @@ export class AIOrchestrator {
         );
     }
 
-    console.log(`[AI Orchestrator] Provider: ${this.providerName}`);
+    logInfo("AI Orchestrator", "Provider resolved", {
+      stage: "Init",
+      details: { provider: this.providerName },
+    });
   }
 
   async complete(request: OrchestratorRequest): Promise<OrchestratorResponse> {
@@ -103,9 +107,16 @@ export class AIOrchestrator {
           throw new Error("Empty response from AI provider.");
         }
 
-        console.log(
-          `[AI Orchestrator] ${label} — ${this.providerName} — ${latencyMs}ms — success${attempt > 0 ? ` (retry ${attempt})` : ""}`
-        );
+        logInfo("AI Orchestrator", "Request completed", {
+          stage: "Response",
+          details: {
+            label,
+            provider: this.providerName,
+            attempt: attempt + 1,
+            responseLength: result.text.length,
+          },
+          durationMs: latencyMs,
+        });
 
         return {
           text: result.text,
@@ -118,9 +129,17 @@ export class AIOrchestrator {
         const latencyMs = Date.now() - start;
         lastError = error instanceof Error ? error : new Error(String(error));
 
-        console.log(
-          `[AI Orchestrator] ${label} — ${this.providerName} — ${latencyMs}ms — FAIL (attempt ${attempt + 1}/${maxRetries + 1}): ${lastError.message.slice(0, 100)}`
-        );
+        logError("AI Orchestrator", "Request failed", {
+          stage: "Response",
+          details: {
+            label,
+            provider: this.providerName,
+            attempt: attempt + 1,
+            maxAttempts: maxRetries + 1,
+            error: lastError.message.slice(0, 150),
+          },
+          durationMs: latencyMs,
+        });
 
         if (attempt < maxRetries) {
           const backoffMs = 1000 * (attempt + 1);

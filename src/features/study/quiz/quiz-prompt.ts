@@ -58,7 +58,8 @@ export function buildQuizUserPrompt(text: string, config: QuizConfig): string {
 MULTIPLE CHOICE RULES:
 - Each option must be a complete, meaningful answer (NOT labels like "a", "b", "c", "d")
 - Provide exactly 4 options per question
-- "correctAnswer" must be the EXACT text of one of the 4 options
+- "correctAnswer" must be the EXACT text of one of the 4 options — copy the string exactly
+- NEVER return an index number (like 0, 1, 2, 3) or a letter (like "A", "B") as correctAnswer
 - Do NOT put the explanation as the correctAnswer`;
   }
 
@@ -80,7 +81,8 @@ ${mcRules}
 RULES:
 - Generate EXACTLY ${config.questionCount} questions, no more, no less
 - Every question needs: type, question, correctAnswer, explanation
-- For true_false: options must be ["True", "False"]
+- correctAnswer must exactly match one of the option strings — never return indexes or letters
+- For true_false: options must be ["True", "False"], correctAnswer must be "True" or "False"
 - For short_answer/fill_in_blank/essay: do NOT include options
 
 MATERIAL:

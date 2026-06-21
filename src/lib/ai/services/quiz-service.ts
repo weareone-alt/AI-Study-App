@@ -11,17 +11,31 @@ import {
   buildQuizSystemPrompt,
   buildQuizUserPrompt,
 } from "@/features/study/quiz/quiz-prompt";
+import { logAIEvent, logError, logWarning } from "@/lib/debug";
 
 const MAX_INPUT_LENGTH = 100_000;
 const SERVICE_TIMEOUT_MS = 60000;
+const BUFFER_QUESTIONS = 3;
 
 export async function generateQuizService(
   sourceText: string,
   config: QuizConfig
 ): Promise<ServiceResult<QuizQuestion[]>> {
   const start = Date.now();
-  const configLabel = `${config.questionCount}q-${config.difficulty}-${config.questionTypes.join("+")}`;
-  console.log(`[QuizService] Starting — ${configLabel}, mode: ${config.mode}`);
+  const requestId = `quiz_${crypto.randomUUID().slice(0, 8)}`;
+
+  logAIEvent({
+    feature: "Quiz Generation",
+    stage: "Config",
+    message: `Requested ${config.questionCount} questions`,
+    details: {
+      requestId,
+      questionCount: config.questionCount,
+      difficulty: config.difficulty,
+      types: config.questionTypes.join("+"),
+      mode: config.mode,
+    },
+  });
 
   const trimmed = sourceText.trim();
   if (!trimmed) {
@@ -34,7 +48,7 @@ export async function generateQuizService(
       : trimmed;
 
   const { data: questions, usedFallback } = await withRetry(
-    () => generateWithPipeline(inputText, config),
+    () => generateWithPipeline(inputText, config, false, requestId),
     {
       retries: 1,
       fallback: fallbackQuiz,
@@ -45,9 +59,15 @@ export async function generateQuizService(
   const elapsed = Date.now() - start;
 
   if (usedFallback || questions.length === 0) {
-    console.log(
-      `[QuizService] ${usedFallback ? "Fallback used" : "No valid questions"} — ${elapsed}ms`
-    );
+    logWarning("Quiz Generation", "No valid questions", {
+      stage: "Final",
+      details: {
+        requestId,
+        usedFallback,
+        questionsReturned: questions.length,
+      },
+      durationMs: elapsed,
+    });
     return {
       success: false,
       error:
@@ -55,41 +75,165 @@ export async function generateQuizService(
     };
   }
 
-  console.log(
-    `[QuizService] Success — ${elapsed}ms — ${questions.length}/${config.questionCount} questions`
-  );
+  if (questions.length < config.questionCount) {
+    logWarning("Quiz Generation", "Count short — retrying with buffer", {
+      stage: "Retry",
+      details: {
+        requestId,
+        got: questions.length,
+        requested: config.questionCount,
+        buffer: BUFFER_QUESTIONS,
+      },
+    });
+
+    try {
+      const retryQuestions = await generateWithPipeline(
+        inputText,
+        config,
+        true,
+        requestId
+      );
+      if (retryQuestions.length > questions.length) {
+        const retryElapsed = Date.now() - start;
+        logAIEvent({
+          feature: "Quiz Generation",
+          stage: "Retry",
+          message: "Buffer retry improved count",
+          details: {
+            requestId,
+            before: questions.length,
+            after: retryQuestions.length,
+            requested: config.questionCount,
+          },
+          durationMs: retryElapsed,
+        });
+        return { success: true, data: retryQuestions };
+      }
+    } catch {
+      // retry failed, use what we have
+    }
+  }
+
+  logAIEvent({
+    feature: "Quiz Generation",
+    stage: "Final",
+    message: `Returning ${questions.length}/${config.questionCount} questions`,
+    details: {
+      requestId,
+      returned: questions.length,
+      requested: config.questionCount,
+    },
+    durationMs: elapsed,
+  });
+
   return { success: true, data: questions };
 }
 
 async function generateWithPipeline(
   inputText: string,
-  config: QuizConfig
+  config: QuizConfig,
+  withBuffer: boolean,
+  requestId: string
 ): Promise<QuizQuestion[]> {
+  const requestCount = withBuffer
+    ? config.questionCount + BUFFER_QUESTIONS
+    : config.questionCount;
+
+  const bufferedConfig: QuizConfig = { ...config, questionCount: requestCount };
+
   const orchestrator = getOrchestrator();
-  const maxTokens = Math.min(2000 + 500 * config.questionCount, 16384);
+  const maxTokens = Math.min(2000 + 500 * requestCount, 16384);
 
   const response = await withTimeout(
     orchestrator.complete({
       systemPrompt: buildQuizSystemPrompt(),
-      userPrompt: buildQuizUserPrompt(inputText, config),
+      userPrompt: buildQuizUserPrompt(inputText, bufferedConfig),
       maxTokens,
-      label: `quiz-${config.questionCount}q`,
+      label: `quiz-${requestCount}q`,
     }),
     SERVICE_TIMEOUT_MS,
     "QuizService"
   );
 
+  logAIEvent({
+    feature: "Quiz Generation",
+    stage: "AI Response",
+    message: "Response received",
+    details: {
+      requestId,
+      provider: response.provider,
+      responseLength: response.text.length,
+      withBuffer,
+    },
+    durationMs: response.latencyMs,
+  });
+
   const parsed = parseQuizResponse(response.text);
   if (!parsed.ok) {
+    logError("Quiz Generation", "Parse failed", {
+      stage: "Parse",
+      details: { requestId },
+    });
     throw new Error("Failed to parse quiz response.");
   }
 
+  const parsedCount = parsed.data.quiz.length;
+
   const validated = validateQuiz(parsed.data.quiz);
+  const validatedCount = validated.questions.length;
+  const validationLost = parsedCount - validatedCount;
+
   const normalized = normalizeQuiz(validated);
+  const normalizedCount = normalized.questions.length;
+  const normalizationLost = validatedCount - normalizedCount;
 
   const filtered = normalized.questions.filter((q) =>
     config.questionTypes.includes(q.type as QuizQuestionType)
   );
+  const filteredCount = filtered.length;
+  const filterLost = normalizedCount - filteredCount;
 
-  return filtered.slice(0, config.questionCount);
+  const final = filtered.slice(0, config.questionCount);
+
+  logAIEvent({
+    feature: "Quiz Generation",
+    stage: "Pipeline",
+    message: `${final.length}/${config.questionCount} questions through pipeline`,
+    details: {
+      requestId,
+      requested: requestCount,
+      parsed: parsedCount,
+      validated: validatedCount,
+      validationLost,
+      normalized: normalizedCount,
+      normalizationLost,
+      filtered: filteredCount,
+      filterLost,
+      final: final.length,
+    },
+  });
+
+  if (validationLost > 0) {
+    logWarning("Quiz Generation", `${validationLost} questions rejected`, {
+      stage: "Validate",
+      details: { requestId, lost: validationLost },
+    });
+  }
+
+  if (filterLost > 0) {
+    logWarning(
+      "Quiz Generation",
+      `${filterLost} wrong-type questions removed`,
+      {
+        stage: "Filter",
+        details: {
+          requestId,
+          lost: filterLost,
+          allowedTypes: config.questionTypes,
+        },
+      }
+    );
+  }
+
+  return final;
 }
