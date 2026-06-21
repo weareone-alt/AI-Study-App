@@ -1,0 +1,46 @@
+interface RetryOptions<T> {
+  retries: number;
+  fallback: () => T;
+  label?: string;
+}
+
+export async function withRetry<T>(
+  operation: () => Promise<T>,
+  options: RetryOptions<T>
+): Promise<{ data: T; retries: number; usedFallback: boolean }> {
+  const { retries, fallback, label = "operation" } = options;
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const data = await operation();
+
+      if (attempt > 0) {
+        console.log(`[Retry] ${label} succeeded on attempt ${attempt + 1}`);
+      }
+
+      return { data, retries: attempt, usedFallback: false };
+    } catch (e) {
+      lastError = e instanceof Error ? e : new Error(String(e));
+
+      console.log(
+        `[Retry] ${label} failed (attempt ${attempt + 1}/${retries + 1}): ${lastError.message.slice(0, 100)}`
+      );
+
+      if (attempt < retries) {
+        const backoffMs = 1000 * (attempt + 1);
+        await sleep(backoffMs);
+      }
+    }
+  }
+
+  console.log(
+    `[Retry] ${label} exhausted all ${retries + 1} attempts — using fallback`
+  );
+
+  return { data: fallback(), retries: retries + 1, usedFallback: true };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}

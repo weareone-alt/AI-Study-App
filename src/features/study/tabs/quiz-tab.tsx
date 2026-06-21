@@ -1,0 +1,483 @@
+"use client";
+
+import { CheckCircle, RotateCcw, XCircle } from "lucide-react";
+import { useCallback, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GenerationProgress } from "@/components/generation-progress";
+import { cn } from "@/lib/utils";
+import type { QuizConfig, QuizMode, QuizQuestion } from "@/lib/ai/ai-types";
+import {
+  getQuizConfig,
+  saveQuizConfig,
+} from "@/lib/storage/study-pack-storage";
+import { useMounted } from "@/hooks/use-mounted";
+import { generateQuizAction } from "@/app/(app)/study/actions";
+
+import { QuizSetup } from "./quiz-setup";
+
+interface QuizTabProps {
+  sourceText: string;
+}
+
+interface QuizAnswer {
+  questionIndex: number;
+  userAnswer: string;
+  correct: boolean;
+}
+
+interface QuizSession {
+  questions: QuizQuestion[];
+  config: QuizConfig;
+  currentIndex: number;
+  answers: QuizAnswer[];
+  completed: boolean;
+}
+
+type Phase = "setup" | "generating" | "answering" | "answered" | "results";
+
+export function QuizTab({ sourceText }: QuizTabProps) {
+  const mounted = useMounted();
+  const [configLoaded, setConfigLoaded] = useState(false);
+  const [savedConfig, setSavedConfig] = useState<QuizConfig | null>(null);
+  const [phase, setPhase] = useState<Phase>("setup");
+  const [session, setSession] = useState<QuizSession | null>(null);
+  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [textAnswer, setTextAnswer] = useState("");
+  const [genError, setGenError] = useState<string>();
+
+  if (mounted && !configLoaded) {
+    setSavedConfig(getQuizConfig());
+    setConfigLoaded(true);
+  }
+
+  const startQuiz = useCallback(
+    async (config: QuizConfig) => {
+      saveQuizConfig(config);
+      setSavedConfig(config);
+      setPhase("generating");
+      setGenError(undefined);
+
+      const result = await generateQuizAction(sourceText, config);
+
+      if (result.success && result.questions) {
+        setSession({
+          questions: result.questions,
+          config,
+          currentIndex: 0,
+          answers: [],
+          completed: false,
+        });
+        setPhase("answering");
+        setSelectedAnswer(null);
+        setTextAnswer("");
+      } else {
+        setGenError(result.error ?? "Failed to generate quiz.");
+        setPhase("setup");
+      }
+    },
+    [sourceText]
+  );
+
+  const submitAnswer = useCallback(
+    (answer: string) => {
+      if (!session) return;
+      const q = session.questions[session.currentIndex];
+      if (!q) return;
+
+      const correct =
+        answer.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
+
+      setSelectedAnswer(answer);
+      setSession((s) => {
+        if (!s) return s;
+        return {
+          ...s,
+          answers: [
+            ...s.answers,
+            { questionIndex: s.currentIndex, userAnswer: answer, correct },
+          ],
+        };
+      });
+
+      if (session.config.mode === "practice") {
+        setPhase("answered");
+      } else {
+        if (session.currentIndex + 1 >= session.questions.length) {
+          setSession((s) => (s ? { ...s, completed: true } : s));
+          setPhase("results");
+        } else {
+          setSession((s) =>
+            s ? { ...s, currentIndex: s.currentIndex + 1 } : s
+          );
+          setSelectedAnswer(null);
+          setTextAnswer("");
+        }
+      }
+    },
+    [session]
+  );
+
+  const nextQuestion = useCallback(() => {
+    if (!session) return;
+    if (session.currentIndex + 1 >= session.questions.length) {
+      setSession((s) => (s ? { ...s, completed: true } : s));
+      setPhase("results");
+    } else {
+      setSession((s) => (s ? { ...s, currentIndex: s.currentIndex + 1 } : s));
+      setPhase("answering");
+      setSelectedAnswer(null);
+      setTextAnswer("");
+    }
+  }, [session]);
+
+  const retryQuestion = useCallback(() => {
+    if (!session) return;
+    setSession((s) => {
+      if (!s) return s;
+      return { ...s, answers: s.answers.slice(0, -1) };
+    });
+    setSelectedAnswer(null);
+    setTextAnswer("");
+    setPhase("answering");
+  }, [session]);
+
+  const backToSetup = useCallback(() => {
+    setSession(null);
+    setPhase("setup");
+    setSelectedAnswer(null);
+    setTextAnswer("");
+    setGenError(undefined);
+  }, []);
+
+  if (!mounted || !configLoaded) return null;
+
+  if (!sourceText) {
+    return (
+      <p className="text-muted-foreground py-8 text-center text-sm">
+        No source text available for quiz generation.
+      </p>
+    );
+  }
+
+  if (phase === "setup") {
+    return (
+      <div className="flex flex-col gap-4">
+        <QuizSetup initialConfig={savedConfig!} onStart={startQuiz} />
+        {genError && (
+          <p className="text-destructive text-center text-sm" role="alert">
+            {genError}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (phase === "generating") {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
+
+  if (!session) return null;
+
+  if (phase === "results") {
+    return (
+      <QuizResults
+        session={session}
+        onRetry={() => startQuiz(session.config)}
+        onSetup={backToSetup}
+      />
+    );
+  }
+
+  const question = session.questions[session.currentIndex];
+  if (!question) return null;
+
+  const total = session.questions.length;
+  const currentAnswer = session.answers.find(
+    (a) => a.questionIndex === session.currentIndex
+  );
+  const isPractice = session.config.mode === "practice";
+
+  return (
+    <div className="mx-auto flex max-w-lg flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <p className="text-muted-foreground text-sm">
+          Question {session.currentIndex + 1} of {total}
+        </p>
+        <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs capitalize">
+          {question.type.replaceAll("_", " ")}
+        </span>
+      </div>
+
+      <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
+        <div
+          className="bg-primary h-full rounded-full transition-all duration-300"
+          style={{
+            width: `${((session.currentIndex + 1) / total) * 100}%`,
+          }}
+          role="progressbar"
+          aria-valuenow={session.currentIndex + 1}
+          aria-valuemin={1}
+          aria-valuemax={total}
+        />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{question.question}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <QuestionInput
+            question={question}
+            phase={phase}
+            mode={session.config.mode}
+            selectedAnswer={selectedAnswer}
+            textAnswer={textAnswer}
+            onTextChange={setTextAnswer}
+            onSubmit={submitAnswer}
+          />
+
+          {phase === "answered" && isPractice && currentAnswer && (
+            <div className="mt-4 flex flex-col gap-3">
+              <div
+                className={cn(
+                  "rounded-lg p-3 text-sm",
+                  currentAnswer.correct
+                    ? "bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200"
+                    : "bg-destructive/5 text-destructive"
+                )}
+              >
+                {currentAnswer.correct ? "Correct!" : "Incorrect"}
+              </div>
+              <p className="text-muted-foreground text-sm">
+                {question.explanation}
+              </p>
+              <div className="flex gap-2">
+                {!currentAnswer.correct && (
+                  <Button variant="outline" onClick={retryQuestion}>
+                    <RotateCcw className="size-4" />
+                    Retry
+                  </Button>
+                )}
+                <Button onClick={nextQuestion} className="flex-1">
+                  {session.currentIndex + 1 >= total
+                    ? "See Results"
+                    : "Next Question"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function QuestionInput({
+  question,
+  phase,
+  mode,
+  selectedAnswer,
+  textAnswer,
+  onTextChange,
+  onSubmit,
+}: {
+  question: QuizQuestion;
+  phase: Phase;
+  mode: QuizMode;
+  selectedAnswer: string | null;
+  textAnswer: string;
+  onTextChange: (v: string) => void;
+  onSubmit: (answer: string) => void;
+}) {
+  const disabled = phase === "answered";
+  const showFeedback = phase === "answered" && mode === "practice";
+
+  if (
+    (question.type === "multiple_choice" || question.type === "true_false") &&
+    question.options
+  ) {
+    return (
+      <div className="flex flex-col gap-2" role="radiogroup">
+        {question.options.map((option) => {
+          const isSelected = selectedAnswer === option;
+          const isCorrect = option === question.correctAnswer;
+
+          return (
+            <button
+              key={option}
+              onClick={() => !disabled && onSubmit(option)}
+              disabled={disabled}
+              aria-pressed={isSelected}
+              className={cn(
+                "rounded-lg border px-4 py-3 text-left text-sm transition-colors",
+                !disabled &&
+                  "hover:bg-accent hover:border-primary/30 cursor-pointer",
+                showFeedback &&
+                  isCorrect &&
+                  "border-green-500 bg-green-50 dark:bg-green-950",
+                showFeedback &&
+                  isSelected &&
+                  !isCorrect &&
+                  "border-destructive bg-destructive/5"
+              )}
+            >
+              <span className="flex items-center gap-2">
+                {showFeedback && isCorrect && (
+                  <CheckCircle className="size-4 shrink-0 text-green-600" />
+                )}
+                {showFeedback && isSelected && !isCorrect && (
+                  <XCircle className="text-destructive size-4 shrink-0" />
+                )}
+                {option}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (question.type === "essay") {
+    return (
+      <div className="flex flex-col gap-3">
+        <textarea
+          value={textAnswer}
+          onChange={(e) => onTextChange(e.target.value)}
+          placeholder="Write your answer..."
+          disabled={disabled}
+          rows={5}
+          className="border-input bg-background placeholder:text-muted-foreground focus:ring-ring w-full resize-y rounded-lg border p-3 text-sm focus:ring-2 focus:outline-none"
+          aria-label="Your answer"
+        />
+        {!disabled && (
+          <Button
+            onClick={() => onSubmit(textAnswer.trim())}
+            disabled={!textAnswer.trim()}
+            size="sm"
+          >
+            Submit Answer
+          </Button>
+        )}
+        {showFeedback && (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-medium">Model answer:</p>
+            <p className="text-muted-foreground text-xs">
+              {question.correctAnswer}
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <input
+        type="text"
+        value={textAnswer}
+        onChange={(e) => onTextChange(e.target.value)}
+        placeholder={
+          question.type === "fill_in_blank"
+            ? "Fill in the blank..."
+            : "Type your answer..."
+        }
+        disabled={disabled}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && textAnswer.trim()) {
+            onSubmit(textAnswer.trim());
+          }
+        }}
+        className="border-input bg-background placeholder:text-muted-foreground focus:ring-ring h-9 w-full rounded-lg border px-3 text-sm focus:ring-2 focus:outline-none"
+        aria-label="Your answer"
+      />
+      {!disabled && (
+        <Button
+          onClick={() => onSubmit(textAnswer.trim())}
+          disabled={!textAnswer.trim()}
+          size="sm"
+        >
+          Submit Answer
+        </Button>
+      )}
+      {showFeedback && (
+        <p className="text-xs text-green-600 dark:text-green-400">
+          Correct answer: {question.correctAnswer}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function QuizResults({
+  session,
+  onRetry,
+  onSetup,
+}: {
+  session: QuizSession;
+  onRetry: () => void;
+  onSetup: () => void;
+}) {
+  const { questions, answers } = session;
+  const total = questions.length;
+  const correctCount = answers.filter((a) => a.correct).length;
+  const percentage = Math.round((correctCount / total) * 100);
+  const wrong = answers.filter((a) => !a.correct);
+
+  return (
+    <div className="mx-auto flex max-w-lg flex-col items-center gap-6">
+      <Card className="w-full text-center">
+        <CardHeader>
+          <CardTitle className="text-2xl">Quiz Complete</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-4xl font-bold">{percentage}%</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {correctCount} of {total} correct
+          </p>
+        </CardContent>
+      </Card>
+
+      {wrong.length > 0 && (
+        <div className="flex w-full flex-col gap-3">
+          <h3 className="text-sm font-medium">Review incorrect answers</h3>
+          {wrong.map((a) => {
+            const q = questions[a.questionIndex];
+            if (!q) return null;
+            return (
+              <Card key={a.questionIndex} size="sm">
+                <CardContent>
+                  <p className="mb-1 text-sm font-medium">{q.question}</p>
+                  <p className="text-destructive text-xs">
+                    Your answer: {a.userAnswer}
+                  </p>
+                  <p className="text-xs text-green-600 dark:text-green-400">
+                    Correct: {q.correctAnswer}
+                  </p>
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    {q.explanation}
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="flex gap-3">
+        <Button variant="outline" onClick={onSetup}>
+          Change Settings
+        </Button>
+        <Button onClick={onRetry}>
+          <RotateCcw className="size-4" />
+          Retry Quiz
+        </Button>
+      </div>
+    </div>
+  );
+}

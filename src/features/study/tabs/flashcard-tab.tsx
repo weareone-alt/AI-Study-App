@@ -1,0 +1,162 @@
+"use client";
+
+import { ArrowLeft, ArrowRight, RotateCcw, Shuffle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import type { Flashcard } from "@/lib/ai/ai-types";
+
+interface FlashcardTabProps {
+  flashcards: Flashcard[];
+}
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const shuffled = [...arr];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+  }
+  return shuffled;
+}
+
+export function FlashcardTab({ flashcards }: FlashcardTabProps) {
+  const [deck, setDeck] = useState(flashcards);
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+
+  const card = deck[index];
+  const total = deck.length;
+
+  const flip = useCallback(() => setFlipped((f) => !f), []);
+
+  const prev = useCallback(() => {
+    setFlipped(false);
+    setIndex((i) => (i > 0 ? i - 1 : total - 1));
+  }, [total]);
+
+  const next = useCallback(() => {
+    setFlipped(false);
+    setIndex((i) => (i < total - 1 ? i + 1 : 0));
+  }, [total]);
+
+  const shuffle = useCallback(() => {
+    setDeck(shuffleArray(flashcards));
+    setIndex(0);
+    setFlipped(false);
+  }, [flashcards]);
+
+  const restart = useCallback(() => {
+    setDeck(flashcards);
+    setIndex(0);
+    setFlipped(false);
+  }, [flashcards]);
+
+  useEffect(() => {
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "ArrowLeft") prev();
+      else if (e.key === "ArrowRight") next();
+      else if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        flip();
+      }
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [prev, next, flip]);
+
+  if (total === 0 || !card) {
+    return (
+      <p className="text-muted-foreground py-8 text-center text-sm">
+        No flashcards available.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-6">
+      <p className="text-muted-foreground text-sm">
+        {index + 1} of {total}
+      </p>
+
+      <div className="w-full max-w-lg" style={{ perspective: "1000px" }}>
+        <button
+          onClick={flip}
+          aria-label={flipped ? "Show term" : "Show definition"}
+          className="relative h-64 w-full cursor-pointer focus:outline-none"
+          style={{
+            transformStyle: "preserve-3d",
+            transition: "transform 0.5s",
+            transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+          }}
+        >
+          <div
+            className="border-border bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
+            style={{ backfaceVisibility: "hidden" }}
+          >
+            <p className="text-center text-xl font-semibold">{card.term}</p>
+          </div>
+          <div
+            className="border-primary/30 bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
+            style={{
+              backfaceVisibility: "hidden",
+              transform: "rotateY(180deg)",
+            }}
+          >
+            <p className="text-center text-base">{card.definition}</p>
+          </div>
+        </button>
+      </div>
+
+      <p className="text-muted-foreground text-xs">
+        Click card or press Space to flip · Arrow keys to navigate
+      </p>
+
+      <div className="bg-muted h-1.5 w-full max-w-lg overflow-hidden rounded-full">
+        <div
+          className="bg-primary h-full rounded-full transition-all duration-300"
+          style={{ width: `${((index + 1) / total) * 100}%` }}
+          role="progressbar"
+          aria-valuenow={index + 1}
+          aria-valuemin={1}
+          aria-valuemax={total}
+          aria-label="Flashcard progress"
+        />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={prev}
+          aria-label="Previous card"
+        >
+          <ArrowLeft className="size-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={shuffle}
+          aria-label="Shuffle cards"
+        >
+          <Shuffle className="size-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={restart}
+          aria-label="Restart deck"
+        >
+          <RotateCcw className="size-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={next}
+          aria-label="Next card"
+        >
+          <ArrowRight className="size-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -4,7 +4,9 @@ import { Play, Sparkles, Upload } from "lucide-react";
 import { useCallback, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import { GenerationProgress } from "@/components/generation-progress";
 import { cn } from "@/lib/utils";
+import { saveStudyPack } from "@/lib/storage/study-pack-storage";
 import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
 import type { GenerationStatus } from "@/lib/ai/ai-types";
 import {
@@ -127,6 +129,7 @@ export function FileUploader() {
     const result = await generateStudyPackAction(combinedText, filename);
 
     if (result.success && result.studyPack) {
+      saveStudyPack(result.studyPack);
       setGenerationStatus("completed");
       setFiles((prev) =>
         prev.map((f) =>
@@ -262,7 +265,7 @@ export function FileUploader() {
       )}
 
       {hasCompleted && generationStatus !== "completed" && (
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-3">
           <Button
             onClick={generateStudyPack}
             disabled={generationStatus === "generating"}
@@ -270,9 +273,10 @@ export function FileUploader() {
           >
             <Sparkles className="size-4" />
             {generationStatus === "generating"
-              ? "Generating Study Pack..."
+              ? "Generating..."
               : "Generate Study Pack"}
           </Button>
+          {generationStatus === "generating" && <GenerationProgress />}
           {generationStatus === "error" && generationError && (
             <p className="text-destructive text-center text-sm" role="alert">
               {generationError}

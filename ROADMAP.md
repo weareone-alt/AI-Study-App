@@ -44,29 +44,42 @@
 - [x] Processing status UI (processing → completed with word/chunk count)
 - [x] Error handling for unsupported/empty files
 
-## Milestone 5: AI Study Generation ← current
+## Milestone 5: AI Study Generation ✓
 
-- [ ] Provider-independent AI client (AIProvider interface)
-- [ ] Anthropic provider (Claude Haiku/Sonnet)
-- [ ] OpenAI provider stub (prepared for future)
-- [ ] Single-request study pack generation
-- [ ] QuizConfig support (questionCount, difficulty, questionTypes)
-- [ ] Combined prompt template (summary + flashcards + quiz + study guide + glossary)
-- [ ] JSON response parsing and validation
-- [ ] Generation status tracking (idle, generating, completed, error)
-- [ ] Server action for generation
-- [ ] Generate Study Pack button in upload flow
+- [x] Provider-independent AI client (AIProvider interface)
+- [x] Multi-provider support (Anthropic, OpenAI, Gemini, Groq)
+- [x] Single-request study pack generation
+- [x] QuizConfig support (questionCount, difficulty, questionTypes)
+- [x] Combined prompt template (summary + flashcards + quiz + study guide + glossary)
+- [x] JSON response parsing and validation
+- [x] Generation status tracking (idle, generating, completed, error)
+- [x] Server action for generation
+- [x] Generate Study Pack button in upload flow
+- [x] localStorage persistence for study packs
 
-## Milestone 6: Study Experience
+## Milestone 6: Study Experience ✓ (QA Passed)
 
-- [ ] Flashcard viewer (flip, navigate, shuffle)
-- [ ] Quiz interface
-  - [ ] Quiz setup screen (configure count, difficulty, type, mode, topics)
-  - [ ] Question display (multiple choice, true/false, short answer, fill in the blank)
-  - [ ] Quiz modes (Quick Review, Study Mode, Exam Mode)
-  - [ ] Results screen (score, explanations, mistakes, weak areas, recommended review)
-- [ ] Summary and study guide reader
-- [ ] Glossary viewer
+- [x] Study pack detail page (/study/[id]) with tabbed viewer
+- [x] Summary tab (formatted paragraphs)
+- [x] Flashcard viewer (flip animation, prev/next, progress, shuffle, restart, keyboard nav)
+- [x] Quiz interface (multiple choice, true/false, short answer, scoring, explanations, retry)
+- [x] Quiz setup screen (count, difficulty, types, mode)
+- [x] On-demand quiz generation from study page
+- [x] Quiz type enforcement (only user-selected types returned)
+- [x] Study guide reader (sections with clean typography)
+- [x] Glossary viewer (alphabetical list, search filter)
+- [x] Missing study pack handling (not-found state)
+- [x] Final QA: 28/28 app tests pass (study pack, quiz, parser, storage, errors, build)
+
+## Milestone A: Production AI Pipeline ✓
+
+- [x] A1: AI Orchestrator (provider selection, timeout, retry, logging)
+- [x] A2: Response Parser (markdown stripping, JSON extraction, truncation repair)
+- [x] A3: Validation Layer (quiz validator, study pack validator, canonical schema)
+- [x] A4: Normalization Layer (type aliases, deterministic output, deduplication)
+- [x] A5: Service Layer (single entry point, full pipeline, ServiceResult type)
+- [x] A6: Safety Pipeline (retry system, fallback data, timeout handler)
+- [x] E2E Pipeline Testing (26/26 app tests pass)
 
 ## Milestone 7: PWA and Deployment
 

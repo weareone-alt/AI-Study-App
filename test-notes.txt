@@ -1,0 +1,31 @@
+Chapter 5: Photosynthesis
+
+Photosynthesis is the process by which green plants, algae, and some bacteria convert light energy into chemical energy stored in glucose. This process is fundamental to life on Earth, as it produces the oxygen we breathe and forms the base of most food chains.
+
+The Light-Dependent Reactions
+
+The light-dependent reactions occur in the thylakoid membranes of chloroplasts. When chlorophyll absorbs sunlight, it energizes electrons that pass through an electron transport chain. This process splits water molecules (photolysis), releasing oxygen as a byproduct. The energy captured is used to produce ATP and NADPH, which are essential energy carriers for the next stage.
+
+The Calvin Cycle (Light-Independent Reactions)
+
+The Calvin Cycle takes place in the stroma of chloroplasts. It uses the ATP and NADPH produced during the light-dependent reactions to fix carbon dioxide into organic molecules. The enzyme RuBisCO catalyzes the first step, attaching CO2 to a five-carbon sugar called RuBP. Through a series of reactions, the cycle produces G3P (glyceraldehyde-3-phosphate), which can be used to build glucose and other organic compounds.
+
+Factors Affecting Photosynthesis
+
+Several environmental factors influence the rate of photosynthesis:
+
+1. Light Intensity: As light intensity increases, the rate of photosynthesis increases until a saturation point is reached.
+2. Carbon Dioxide Concentration: Higher CO2 levels generally increase the rate of photosynthesis up to a certain limit.
+3. Temperature: Photosynthesis has an optimal temperature range, typically between 25-35°C for most plants. Beyond this range, enzymes begin to denature.
+4. Water Availability: Water is a raw material for photosynthesis. Water stress can cause stomata to close, limiting CO2 intake.
+
+C3, C4, and CAM Plants
+
+Plants have evolved different strategies for carbon fixation:
+
+- C3 Plants: Use only the Calvin Cycle. Most common type, but susceptible to photorespiration in hot, dry conditions. Examples include wheat, rice, and soybeans.
+- C4 Plants: Have an additional carbon fixation step that concentrates CO2 around RuBisCO, reducing photorespiration. Examples include corn, sugarcane, and many tropical grasses.
+- CAM Plants: Open stomata at night to collect CO2, which is stored as organic acids and used during the day. This adaptation minimizes water loss. Examples include cacti, pineapples, and succulents.
+
+The overall equation for photosynthesis is:
+6CO2 + 6H2O + light energy → C6H12O6 + 6O2

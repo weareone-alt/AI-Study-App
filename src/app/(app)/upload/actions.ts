@@ -4,9 +4,8 @@ import { processDocument } from "@/lib/document-processor";
 import type { ProcessedDocument } from "@/lib/document-types";
 import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
 import { MAX_FILE_SIZE } from "@/features/upload/types";
-import type { QuizConfig, StudyPack } from "@/lib/ai/ai-types";
-import { DEFAULT_QUIZ_CONFIG } from "@/lib/ai/ai-types";
-import { generateStudyPack } from "@/lib/ai/generate";
+import type { StudyPack } from "@/lib/ai/ai-types";
+import { generateStudyPackService } from "@/lib/ai/services/study-pack-service";
 
 interface ProcessResult {
   success: boolean;
@@ -58,24 +57,13 @@ interface GenerateResult {
 
 export async function generateStudyPackAction(
   text: string,
-  filename: string,
-  quizConfig?: QuizConfig
+  filename: string
 ): Promise<GenerateResult> {
-  if (!text.trim()) {
-    return { success: false, error: "No text content to generate from." };
+  const result = await generateStudyPackService(text, filename);
+
+  if (result.success) {
+    return { success: true, studyPack: result.data };
   }
 
-  try {
-    const studyPack = await generateStudyPack({
-      text,
-      filename,
-      quizConfig: quizConfig ?? DEFAULT_QUIZ_CONFIG,
-    });
-
-    return { success: true, studyPack };
-  } catch (e) {
-    const message =
-      e instanceof Error ? e.message : "Study pack generation failed.";
-    return { success: false, error: message };
-  }
+  return { success: false, error: result.error };
 }
