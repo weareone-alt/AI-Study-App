@@ -1,0 +1,10 @@
+{
+  "name": "AI Study App",
+  "short_name": "StudyAI",
+  "description": "AI-powered study tool for students",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#09090b",
+  "icons": []
+}
