@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
+import { knowledgeToSummary } from "@/lib/ai/knowledge/knowledge-mappers";
 import { generateSummaryAction } from "@/app/(app)/study/section-actions";
 
 interface SummaryTabProps {
@@ -14,51 +15,6 @@ interface SummaryTabProps {
   sourceText: string;
   knowledge?: DocumentKnowledge;
   onGenerated: (summary: string) => void;
-}
-
-function knowledgeToSummary(knowledge: DocumentKnowledge): string {
-  const parts: string[] = [];
-
-  if (knowledge.metadata.subject) {
-    parts.push(
-      `This material covers ${knowledge.metadata.subject}. It contains ${knowledge.concepts.length} major concepts and ${knowledge.terms.length} key terms.`
-    );
-  }
-
-  const critical = knowledge.concepts.filter(
-    (c) => c.importance === "critical"
-  );
-  const important = knowledge.concepts.filter(
-    (c) => c.importance === "important"
-  );
-
-  if (critical.length > 0) {
-    parts.push(critical.map((c) => `${c.name}: ${c.explanation}`).join(" "));
-  }
-
-  if (important.length > 0) {
-    parts.push(important.map((c) => `${c.name}: ${c.explanation}`).join(" "));
-  }
-
-  if (knowledge.people.length > 0) {
-    parts.push(
-      "Key figures mentioned include " +
-        knowledge.people
-          .map((p) => `${p.name} (${p.contribution})`)
-          .join(", ") +
-        "."
-    );
-  }
-
-  if (knowledge.relationships.length > 0) {
-    const relSummary = knowledge.relationships
-      .slice(0, 5)
-      .map((r) => `${r.from} ${r.type.replaceAll("_", " ")} ${r.to}`)
-      .join("; ");
-    parts.push(`Key relationships: ${relSummary}.`);
-  }
-
-  return parts.join("\n\n");
 }
 
 export function SummaryTab({

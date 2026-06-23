@@ -10,7 +10,7 @@ import type { ServiceResult } from "./types";
 import {
   buildQuizSystemPrompt,
   buildQuizUserPrompt,
-} from "@/features/study/quiz/quiz-prompt";
+} from "@/prompts/quiz-prompt";
 import { logAIEvent, logError, logWarning } from "@/lib/debug";
 
 const MAX_INPUT_LOCAL = 15_000;
