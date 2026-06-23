@@ -80,7 +80,7 @@ export function SummaryTab({
     setGenerating(true);
     setError(undefined);
 
-    const result = await generateSummaryAction(sourceText);
+    const result = await generateSummaryAction(sourceText, knowledge);
 
     if (result.success && result.summary) {
       onGenerated(result.summary);
@@ -89,7 +89,7 @@ export function SummaryTab({
     }
 
     setGenerating(false);
-  }, [sourceText, onGenerated]);
+  }, [sourceText, knowledge, onGenerated]);
 
   if (generating) {
     return (

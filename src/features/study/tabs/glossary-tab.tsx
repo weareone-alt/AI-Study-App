@@ -41,7 +41,7 @@ export function GlossaryTab({
     setGenerating(true);
     setError(undefined);
 
-    const result = await generateGlossaryAction(sourceText);
+    const result = await generateGlossaryAction(sourceText, knowledge);
 
     if (result.success && result.glossary) {
       onGenerated(result.glossary);
@@ -50,7 +50,7 @@ export function GlossaryTab({
     }
 
     setGenerating(false);
-  }, [sourceText, onGenerated]);
+  }, [sourceText, knowledge, onGenerated]);
 
   if (generating) {
     return (

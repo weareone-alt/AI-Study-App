@@ -78,7 +78,7 @@ export function StudyGuideTab({
     setGenerating(true);
     setError(undefined);
 
-    const result = await generateStudyGuideAction(sourceText);
+    const result = await generateStudyGuideAction(sourceText, knowledge);
 
     if (result.success && result.studyGuide) {
       onGenerated(result.studyGuide);
@@ -87,7 +87,7 @@ export function StudyGuideTab({
     }
 
     setGenerating(false);
-  }, [sourceText, onGenerated]);
+  }, [sourceText, knowledge, onGenerated]);
 
   if (generating) {
     return (

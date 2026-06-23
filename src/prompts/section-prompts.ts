@@ -1,7 +1,39 @@
-export function buildSummaryPrompt(text: string): {
+import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
+
+function buildKnowledgeHint(knowledge?: DocumentKnowledge): string {
+  if (
+    !knowledge ||
+    (knowledge.concepts.length === 0 && knowledge.terms.length === 0)
+  )
+    return "";
+
+  let hint = "";
+
+  if (knowledge.concepts.length > 0) {
+    const topics = knowledge.concepts.map((c) => c.name).join(", ");
+    hint += `\n\nKNOWN TOPICS (you MUST cover all of these): ${topics}`;
+  }
+
+  if (knowledge.terms.length > 0) {
+    const termNames = knowledge.terms
+      .slice(0, 30)
+      .map((t) => t.term)
+      .join(", ");
+    hint += `\nKNOWN TERMS (include these): ${termNames}`;
+  }
+
+  return hint;
+}
+
+export function buildSummaryPrompt(
+  text: string,
+  knowledge?: DocumentKnowledge
+): {
   system: string;
   user: string;
 } {
+  const hint = buildKnowledgeHint(knowledge);
+
   return {
     system:
       "You are a study assistant. Respond with ONLY a valid JSON object. Start with { end with }.",
@@ -19,7 +51,7 @@ RULES:
 - Do NOT make up information not in the material
 
 Return: {"summary": "your comprehensive multi-paragraph summary here"}
-
+${hint}
 MATERIAL:
 ${text}
 
@@ -27,12 +59,16 @@ JSON only:`,
   };
 }
 
-export function buildFlashcardsPrompt(text: string): {
+export function buildFlashcardsPrompt(
+  text: string,
+  knowledge?: DocumentKnowledge
+): {
   system: string;
   user: string;
 } {
   const wordCount = text.split(/\s+/).length;
   const count = wordCount < 300 ? "5-10" : wordCount < 800 ? "10-15" : "15-25";
+  const hint = buildKnowledgeHint(knowledge);
 
   return {
     system:
@@ -60,7 +96,7 @@ RULES:
 - Questions that test understanding, NOT vocabulary copying
 - Cover definitions, processes, comparisons, cause-and-effect
 - No duplicates, no trivial facts
-
+${hint}
 MATERIAL:
 ${text}
 
@@ -68,10 +104,15 @@ JSON only:`,
   };
 }
 
-export function buildStudyGuidePrompt(text: string): {
+export function buildStudyGuidePrompt(
+  text: string,
+  knowledge?: DocumentKnowledge
+): {
   system: string;
   user: string;
 } {
+  const hint = buildKnowledgeHint(knowledge);
+
   return {
     system:
       "You are a study assistant creating study guides. Respond with ONLY a valid JSON object. Start with { end with }.",
@@ -91,7 +132,7 @@ RULES:
 - Each section must include the specific details, definitions, and facts from that topic
 - Content should be detailed enough to study from without the original material
 - Do NOT merge multiple topics into one section
-
+${hint}
 MATERIAL:
 ${text}
 
@@ -99,10 +140,15 @@ JSON only:`,
   };
 }
 
-export function buildGlossaryPrompt(text: string): {
+export function buildGlossaryPrompt(
+  text: string,
+  knowledge?: DocumentKnowledge
+): {
   system: string;
   user: string;
 } {
+  const hint = buildKnowledgeHint(knowledge);
+
   return {
     system:
       "You are a study assistant creating glossaries. Respond with ONLY a valid JSON object. Start with { end with }.",
@@ -123,7 +169,7 @@ RULES:
 - Use the ACTUAL definitions from the material — do not make up dictionary definitions
 - No minimum, no maximum — include as many as the material contains
 - Sort alphabetically
-
+${hint}
 MATERIAL:
 ${text}
 

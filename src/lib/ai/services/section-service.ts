@@ -1,4 +1,5 @@
 import type { Flashcard, GlossaryTerm, StudyGuideSection } from "../ai-types";
+import type { DocumentKnowledge } from "../knowledge/knowledge-types";
 import { normalizeStudyPack } from "../normalize/study-pack-normalizer";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseJSON } from "../parser/json-parser";
@@ -30,7 +31,8 @@ function cap(text: string): string {
 }
 
 export async function generateSummaryService(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<ServiceResult<string>> {
   const start = Date.now();
   logAIEvent({ feature: "Summary", stage: "Start", message: "Generating" });
@@ -40,7 +42,7 @@ export async function generateSummaryService(
 
   const { data, usedFallback } = await withRetry(
     async () => {
-      const prompt = buildSummaryPrompt(input);
+      const prompt = buildSummaryPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
       const response = await withTimeout(
         orchestrator.complete({
@@ -82,7 +84,8 @@ export async function generateSummaryService(
 }
 
 export async function generateFlashcardsService(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<ServiceResult<Flashcard[]>> {
   const start = Date.now();
   logAIEvent({ feature: "Flashcards", stage: "Start", message: "Generating" });
@@ -92,7 +95,7 @@ export async function generateFlashcardsService(
 
   const { data, usedFallback } = await withRetry(
     async () => {
-      const prompt = buildFlashcardsPrompt(input);
+      const prompt = buildFlashcardsPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
       const response = await withTimeout(
         orchestrator.complete({
@@ -141,7 +144,8 @@ export async function generateFlashcardsService(
 }
 
 export async function generateStudyGuideService(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<ServiceResult<StudyGuideSection[]>> {
   const start = Date.now();
   logAIEvent({ feature: "Study Guide", stage: "Start", message: "Generating" });
@@ -151,7 +155,7 @@ export async function generateStudyGuideService(
 
   const { data, usedFallback } = await withRetry(
     async () => {
-      const prompt = buildStudyGuidePrompt(input);
+      const prompt = buildStudyGuidePrompt(input, knowledge);
       const orchestrator = getOrchestrator();
       const response = await withTimeout(
         orchestrator.complete({
@@ -203,7 +207,8 @@ export async function generateStudyGuideService(
 }
 
 export async function generateGlossaryService(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<ServiceResult<GlossaryTerm[]>> {
   const start = Date.now();
   logAIEvent({ feature: "Glossary", stage: "Start", message: "Generating" });
@@ -213,7 +218,7 @@ export async function generateGlossaryService(
 
   const { data, usedFallback } = await withRetry(
     async () => {
-      const prompt = buildGlossaryPrompt(input);
+      const prompt = buildGlossaryPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
       const response = await withTimeout(
         orchestrator.complete({

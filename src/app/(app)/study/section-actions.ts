@@ -5,6 +5,7 @@ import type {
   GlossaryTerm,
   StudyGuideSection,
 } from "@/lib/ai/ai-types";
+import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import {
   generateSummaryService,
   generateFlashcardsService,
@@ -19,9 +20,10 @@ interface SummaryResult {
 }
 
 export async function generateSummaryAction(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<SummaryResult> {
-  const result = await generateSummaryService(sourceText);
+  const result = await generateSummaryService(sourceText, knowledge);
   if (result.success) return { success: true, summary: result.data };
   return { success: false, error: result.error };
 }
@@ -33,9 +35,10 @@ interface FlashcardsResult {
 }
 
 export async function generateFlashcardsAction(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<FlashcardsResult> {
-  const result = await generateFlashcardsService(sourceText);
+  const result = await generateFlashcardsService(sourceText, knowledge);
   if (result.success) return { success: true, flashcards: result.data };
   return { success: false, error: result.error };
 }
@@ -47,9 +50,10 @@ interface StudyGuideResult {
 }
 
 export async function generateStudyGuideAction(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<StudyGuideResult> {
-  const result = await generateStudyGuideService(sourceText);
+  const result = await generateStudyGuideService(sourceText, knowledge);
   if (result.success) return { success: true, studyGuide: result.data };
   return { success: false, error: result.error };
 }
@@ -61,9 +65,10 @@ interface GlossaryResult {
 }
 
 export async function generateGlossaryAction(
-  sourceText: string
+  sourceText: string,
+  knowledge?: DocumentKnowledge
 ): Promise<GlossaryResult> {
-  const result = await generateGlossaryService(sourceText);
+  const result = await generateGlossaryService(sourceText, knowledge);
   if (result.success) return { success: true, glossary: result.data };
   return { success: false, error: result.error };
 }
