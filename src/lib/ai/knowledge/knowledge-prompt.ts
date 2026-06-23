@@ -30,8 +30,8 @@ Return this exact JSON structure:
     {
       "term": "domain-specific term",
       "definition": "definition from the material",
-      "importance": "critical" or "important" or "supporting",
-      "difficulty": "basic" or "intermediate" or "advanced",
+      "importance": "critical",
+      "difficulty": "basic",
       "relatedTerms": ["related term 1"]
     }
   ],
@@ -39,9 +39,9 @@ Return this exact JSON structure:
     {
       "name": "concept name",
       "explanation": "what it means and why it matters",
-      "importance": "critical" or "important" or "supporting",
-      "difficulty": "basic" or "intermediate" or "advanced",
-      "learningType": "memorize" or "understand" or "apply" or "calculate",
+      "importance": "important",
+      "difficulty": "intermediate",
+      "learningType": "understand",
       "prerequisites": [],
       "relatedConcepts": ["related concept"],
       "examples": ["example from material"]
@@ -49,7 +49,7 @@ Return this exact JSON structure:
   ],
   "relationships": [
     {
-      "type": "cause_effect" or "comparison" or "classification" or "dependency",
+      "type": "cause_effect",
       "from": "concept A",
       "to": "concept B",
       "description": "how they relate"
@@ -74,7 +74,7 @@ Return this exact JSON structure:
     {
       "name": "person name",
       "contribution": "what they contributed",
-      "importance": "critical" or "important" or "supporting"
+      "importance": "important"
     }
   ],
   "questions": [
@@ -92,6 +92,12 @@ Return this exact JSON structure:
     }
   ]
 }
+
+FIELD VALUES:
+- importance: use "critical", "important", or "supporting"
+- difficulty: use "basic", "intermediate", or "advanced"
+- learningType: use "memorize", "understand", "apply", or "calculate"
+- relationship type: use "cause_effect", "comparison", "classification", or "dependency"
 
 RULES:
 - Extract EVERY heading, term, and concept — do not skip any

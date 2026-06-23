@@ -50,7 +50,7 @@ Each flashcard:
   "term": "A question testing understanding (not just a word)",
   "definition": "Clear, complete answer in student-friendly language",
   "category": "topic area",
-  "difficulty": "basic" or "intermediate" or "advanced"
+  "difficulty": "basic"
 }
 
 Required: term, definition. Optional: category, difficulty.
