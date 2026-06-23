@@ -8,7 +8,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { saveStudyPack } from "@/lib/storage/study-pack-storage";
 import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
-import { processFileAction } from "@/app/(app)/upload/actions";
+import {
+  processFileAction,
+  extractKnowledgeAction,
+} from "@/app/(app)/upload/actions";
+import { GenerationProgress } from "@/components/generation-progress";
+import { logAIEvent } from "@/lib/debug";
 import Link from "next/link";
 
 import { FileList } from "./file-list";
@@ -21,7 +26,7 @@ function canProcess(file: UploadedFile): boolean {
   return file.status === "ready" && supported.includes(ext);
 }
 
-type UploadPhase = "idle" | "processing" | "done" | "error";
+type UploadPhase = "idle" | "processing" | "analyzing" | "done" | "error";
 
 export function FileUploader() {
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -118,6 +123,20 @@ export function FileUploader() {
           ? firstName
           : `${extractedTexts.length} files (${firstName}, ...)`;
 
+      setPhase("analyzing");
+
+      logAIEvent({
+        feature: "Upload",
+        stage: "Analyze",
+        message: "Extracting document knowledge",
+        details: { filename, textLength: combinedText.length },
+      });
+
+      const knowledgeResult = await extractKnowledgeAction(
+        combinedText,
+        filename
+      );
+
       const pack = {
         id: crypto.randomUUID(),
         sourceFilename: filename,
@@ -129,6 +148,9 @@ export function FileUploader() {
         glossary: [],
         generatedAt: new Date().toISOString(),
         status: "completed" as const,
+        knowledge: knowledgeResult.success
+          ? knowledgeResult.knowledge
+          : undefined,
       };
 
       saveStudyPack(pack);
@@ -257,6 +279,16 @@ export function FileUploader() {
       {phase === "processing" && (
         <div className="flex flex-col items-center gap-2 py-4">
           <p className="text-sm font-medium">Processing document...</p>
+        </div>
+      )}
+
+      {phase === "analyzing" && (
+        <div className="flex flex-col items-center gap-2 py-4">
+          <p className="text-sm font-medium">Analyzing document structure...</p>
+          <GenerationProgress />
+          <p className="text-muted-foreground text-xs">
+            Extracting terms, concepts, and relationships
+          </p>
         </div>
       )}
 

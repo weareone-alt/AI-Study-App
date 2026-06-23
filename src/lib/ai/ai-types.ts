@@ -118,6 +118,7 @@ export interface StudyPack {
   error?: string;
   quizVersion?: number;
   generationError?: string;
+  knowledge?: import("./knowledge/knowledge-types").DocumentKnowledge;
 }
 
 export interface AICompletionRequest {

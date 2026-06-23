@@ -4,6 +4,8 @@ import { processDocument } from "@/lib/document-processor";
 import type { ProcessedDocument } from "@/lib/document-types";
 import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
 import { MAX_FILE_SIZE } from "@/features/upload/types";
+import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
+import { extractDocumentKnowledge } from "@/lib/ai/knowledge/knowledge-extractor";
 
 interface ProcessResult {
   success: boolean;
@@ -43,6 +45,28 @@ export async function processFileAction(
     return { success: true, document };
   } catch (e) {
     const message = e instanceof Error ? e.message : "Processing failed.";
+    return { success: false, error: message };
+  }
+}
+
+interface KnowledgeExtractionResult {
+  success: boolean;
+  knowledge?: DocumentKnowledge;
+  error?: string;
+}
+
+export async function extractKnowledgeAction(
+  sourceText: string,
+  filename: string
+): Promise<KnowledgeExtractionResult> {
+  try {
+    const result = await extractDocumentKnowledge(sourceText, filename);
+    if (result.success && result.knowledge) {
+      return { success: true, knowledge: result.knowledge };
+    }
+    return { success: false, error: result.error ?? "Extraction failed." };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Extraction failed.";
     return { success: false, error: message };
   }
 }
