@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,16 +26,6 @@ export function GlossaryTab({
   const [filter, setFilter] = useState("");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    if (terms.length === 0 && knowledge && knowledge.terms.length > 0) {
-      const mapped: GlossaryTerm[] = knowledge.terms.map((t) => ({
-        term: t.term,
-        definition: t.definition,
-      }));
-      onGenerated(mapped);
-    }
-  }, [terms.length, knowledge, onGenerated]);
 
   const generate = useCallback(async () => {
     setGenerating(true);

@@ -1,13 +1,12 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
-import { knowledgeToSummary } from "@/lib/ai/knowledge/knowledge-mappers";
 import { generateSummaryAction } from "@/app/(app)/study/section-actions";
 
 interface SummaryTabProps {
@@ -25,12 +24,6 @@ export function SummaryTab({
 }: SummaryTabProps) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    if (!summary && knowledge && knowledge.concepts.length > 0) {
-      onGenerated(knowledgeToSummary(knowledge));
-    }
-  }, [summary, knowledge, onGenerated]);
 
   const generate = useCallback(async () => {
     setGenerating(true);

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { GenerationProgress } from "@/components/generation-progress";
 import type { Flashcard } from "@/lib/ai/ai-types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
-import { knowledgeToFlashcards } from "@/lib/ai/knowledge/knowledge-mappers";
 import { generateFlashcardsAction } from "@/app/(app)/study/section-actions";
 
 interface FlashcardTabProps {
@@ -40,19 +39,9 @@ export function FlashcardTab({
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    if (flashcards.length === 0 && knowledge && (knowledge.terms.length > 0 || knowledge.concepts.length > 0)) {
-      const mapped = knowledgeToFlashcards(knowledge);
-      onGenerated(mapped);
-      setDeck(mapped);
-    }
-  }, [flashcards.length, knowledge, onGenerated]);
-
-  useEffect(() => {
-    if (flashcards.length > 0) {
-      setDeck(flashcards);
-      setIndex(0);
-      setFlipped(false);
-    }
+    setDeck(flashcards);
+    setIndex(0);
+    setFlipped(false);
   }, [flashcards]);
 
   const generate = useCallback(async () => {

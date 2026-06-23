@@ -1,14 +1,13 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import type { StudyGuideSection } from "@/lib/ai/ai-types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
-import { knowledgeToSections } from "@/lib/ai/knowledge/knowledge-mappers";
 import { generateStudyGuideAction } from "@/app/(app)/study/section-actions";
 
 interface StudyGuideTabProps {
@@ -26,12 +25,6 @@ export function StudyGuideTab({
 }: StudyGuideTabProps) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    if (sections.length === 0 && knowledge && knowledge.concepts.length > 0) {
-      onGenerated(knowledgeToSections(knowledge));
-    }
-  }, [sections.length, knowledge, onGenerated]);
 
   const generate = useCallback(async () => {
     setGenerating(true);
