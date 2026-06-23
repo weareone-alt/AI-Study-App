@@ -252,7 +252,7 @@ export function ConceptsTab({ knowledge }: ConceptsTabProps) {
         </div>
       )}
 
-      {knowledge.people.length > 0 && (
+      {knowledge.people.length > 0 && !filter && (
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">Key People</h3>
           <div className="flex flex-col gap-1">

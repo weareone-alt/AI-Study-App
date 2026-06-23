@@ -1,7 +1,6 @@
 export type ImportanceLevel = "critical" | "important" | "supporting";
 export type DifficultyLevel = "basic" | "intermediate" | "advanced";
 export type LearningType = "memorize" | "understand" | "apply" | "calculate";
-export type StudyPriority = "high" | "medium" | "low";
 
 export interface DocumentMetadata {
   title: string;
