@@ -305,6 +305,12 @@ function splitIntoChunks(text: string, maxChunkSize: number): string[] {
   let current = "";
 
   for (const para of paragraphs) {
+    if (para.length > maxChunkSize) {
+      if (current.trim()) chunks.push(current.trim());
+      chunks.push(para.slice(0, maxChunkSize));
+      current = "";
+      continue;
+    }
     if (current.length + para.length + 2 > maxChunkSize && current.length > 0) {
       chunks.push(current.trim());
       current = para;
@@ -315,6 +321,16 @@ function splitIntoChunks(text: string, maxChunkSize: number): string[] {
   if (current.trim()) chunks.push(current.trim());
 
   return chunks;
+}
+
+function dedupByKey<T>(items: T[], keyFn: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = keyFn(item).toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function mergeKnowledge(parts: DocumentKnowledge[]): DocumentKnowledge {
@@ -328,6 +344,7 @@ function mergeKnowledge(parts: DocumentKnowledge[]): DocumentKnowledge {
       merged.metadata.title = part.metadata.title;
     }
     merged.headings.push(...part.headings);
+    merged.terms.push(...part.terms);
     merged.concepts.push(...part.concepts);
     merged.relationships.push(...part.relationships);
     merged.processes.push(...part.processes);
@@ -335,27 +352,16 @@ function mergeKnowledge(parts: DocumentKnowledge[]): DocumentKnowledge {
     merged.people.push(...part.people);
     merged.questions.push(...part.questions);
     merged.commonMistakes.push(...part.commonMistakes);
-
-    for (const term of part.terms) {
-      if (
-        !merged.terms.some(
-          (t) => t.term.toLowerCase() === term.term.toLowerCase()
-        )
-      ) {
-        merged.terms.push(term);
-      }
-    }
   }
 
-  merged.terms.sort((a, b) => a.term.localeCompare(b.term));
+  merged.headings = dedupByKey(merged.headings, (h) => h.text);
+  merged.terms = dedupByKey(merged.terms, (t) => t.term);
+  merged.concepts = dedupByKey(merged.concepts, (c) => c.name);
+  merged.people = dedupByKey(merged.people, (p) => p.name);
+  merged.processes = dedupByKey(merged.processes, (p) => p.name);
+  merged.questions = dedupByKey(merged.questions, (q) => q.question);
 
-  const seenConcepts = new Set<string>();
-  merged.concepts = merged.concepts.filter((c) => {
-    const key = c.name.toLowerCase();
-    if (seenConcepts.has(key)) return false;
-    seenConcepts.add(key);
-    return true;
-  });
+  merged.terms.sort((a, b) => a.term.localeCompare(b.term));
 
   return merged;
 }
