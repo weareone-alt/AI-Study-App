@@ -2,15 +2,15 @@
 
 import { ArrowLeft, Brain, ListChecks } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { EmptyState } from "@/components/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/hooks/use-mounted";
-import { getStudyPack } from "@/lib/storage/study-pack-storage";
-import type { StudyPack } from "@/lib/ai/ai-types";
+import { getStudyPack, saveStudyPack } from "@/lib/storage/study-pack-storage";
+import type { StudyPack, Flashcard } from "@/lib/ai/ai-types";
 
 import { QuizTab } from "@/features/study/tabs/quiz-tab";
 import { FlashcardTab } from "@/features/study/tabs/flashcard-tab";
@@ -32,6 +32,18 @@ export function ArenaViewer({ packId }: { packId: string }) {
     setPack(getStudyPack(packId));
     setLoaded(true);
   }
+
+  const onFlashcardsGenerated = useCallback(
+    (flashcards: Flashcard[]) => {
+      setPack((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, flashcards };
+        saveStudyPack(updated);
+        return updated;
+      });
+    },
+    []
+  );
 
   if (!mounted) return null;
 
@@ -100,7 +112,12 @@ export function ArenaViewer({ packId }: { packId: string }) {
             />
           )}
           {activeTab === "flashcards" && (
-            <FlashcardTab flashcards={pack.flashcards} />
+            <FlashcardTab
+              flashcards={pack.flashcards}
+              sourceText={pack.sourceText ?? ""}
+              knowledge={pack.knowledge}
+              onGenerated={onFlashcardsGenerated}
+            />
           )}
         </ErrorBoundary>
       </div>

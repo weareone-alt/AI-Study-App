@@ -2,12 +2,25 @@ export type ImportanceLevel = "critical" | "important" | "supporting";
 export type DifficultyLevel = "basic" | "intermediate" | "advanced";
 export type LearningType = "memorize" | "understand" | "apply" | "calculate";
 
+export type DocumentType =
+  | "textbook"
+  | "lecture_notes"
+  | "research_paper"
+  | "exam"
+  | "worksheet"
+  | "presentation"
+  | "article"
+  | "study_guide"
+  | "other";
+
 export interface DocumentMetadata {
   title: string;
   subject: string;
   language: string;
   pageCount: number;
   wordCount: number;
+  documentType?: DocumentType;
+  keywords?: string[];
 }
 
 export interface DocumentHeading {
@@ -36,7 +49,7 @@ export interface ExtractedConcept {
 }
 
 export interface ExtractedRelationship {
-  type: "cause_effect" | "comparison" | "classification" | "dependency";
+  type: "cause_effect" | "comparison" | "classification" | "dependency" | "sequence";
   from: string;
   to: string;
   description: string;

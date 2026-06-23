@@ -61,6 +61,10 @@ function validateKnowledge(raw: Record<string, unknown>): DocumentKnowledge {
       typeof m.pageCount === "number" ? m.pageCount : 0;
     knowledge.metadata.wordCount =
       typeof m.wordCount === "number" ? m.wordCount : 0;
+    knowledge.metadata.documentType = validateDocumentType(m.documentType);
+    knowledge.metadata.keywords = Array.isArray(m.keywords)
+      ? m.keywords.filter((k: unknown) => typeof k === "string").map(String)
+      : undefined;
   }
 
   if (Array.isArray(raw.headings)) {
@@ -285,15 +289,27 @@ function validateLearningType(
 
 function validateRelationType(
   val: unknown
-): "cause_effect" | "comparison" | "classification" | "dependency" {
+): "cause_effect" | "comparison" | "classification" | "dependency" | "sequence" {
   if (
     val === "cause_effect" ||
     val === "comparison" ||
     val === "classification" ||
-    val === "dependency"
+    val === "dependency" ||
+    val === "sequence"
   )
     return val;
   return "classification";
+}
+
+function validateDocumentType(
+  val: unknown
+): import("./knowledge-types").DocumentType | undefined {
+  const valid = [
+    "textbook", "lecture_notes", "research_paper", "exam",
+    "worksheet", "presentation", "article", "study_guide", "other",
+  ];
+  if (typeof val === "string" && valid.includes(val)) return val as import("./knowledge-types").DocumentType;
+  return undefined;
 }
 
 function safeStringArray(val: unknown): string[] {

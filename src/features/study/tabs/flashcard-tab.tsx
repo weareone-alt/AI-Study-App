@@ -1,13 +1,20 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, RotateCcw, Shuffle } from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCcw, Shuffle, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { GenerationProgress } from "@/components/generation-progress";
 import type { Flashcard } from "@/lib/ai/ai-types";
+import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
+import { knowledgeToFlashcards } from "@/lib/ai/knowledge/knowledge-mappers";
+import { generateFlashcardsAction } from "@/app/(app)/study/section-actions";
 
 interface FlashcardTabProps {
   flashcards: Flashcard[];
+  sourceText: string;
+  knowledge?: DocumentKnowledge;
+  onGenerated: (flashcards: Flashcard[]) => void;
 }
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -19,10 +26,52 @@ function shuffleArray<T>(arr: T[]): T[] {
   return shuffled;
 }
 
-export function FlashcardTab({ flashcards }: FlashcardTabProps) {
+export function FlashcardTab({
+  flashcards,
+  sourceText,
+  knowledge,
+  onGenerated,
+}: FlashcardTabProps) {
   const [deck, setDeck] = useState(flashcards);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    if (flashcards.length === 0 && knowledge && (knowledge.terms.length > 0 || knowledge.concepts.length > 0)) {
+      const mapped = knowledgeToFlashcards(knowledge);
+      onGenerated(mapped);
+      setDeck(mapped);
+    }
+  }, [flashcards.length, knowledge, onGenerated]);
+
+  useEffect(() => {
+    if (flashcards.length > 0) {
+      setDeck(flashcards);
+      setIndex(0);
+      setFlipped(false);
+    }
+  }, [flashcards]);
+
+  const generate = useCallback(async () => {
+    setGenerating(true);
+    setError(undefined);
+
+    const result = await generateFlashcardsAction(sourceText, knowledge);
+
+    if (result.success && result.flashcards) {
+      onGenerated(result.flashcards);
+      setDeck(result.flashcards);
+      setIndex(0);
+      setFlipped(false);
+    } else {
+      setError(result.error ?? "Failed to generate flashcards.");
+    }
+
+    setGenerating(false);
+  }, [sourceText, knowledge, onGenerated]);
 
   const card = deck[index];
   const total = deck.length;
@@ -31,25 +80,29 @@ export function FlashcardTab({ flashcards }: FlashcardTabProps) {
 
   const prev = useCallback(() => {
     setFlipped(false);
+    setShowDetails(false);
     setIndex((i) => (i > 0 ? i - 1 : total - 1));
   }, [total]);
 
   const next = useCallback(() => {
     setFlipped(false);
+    setShowDetails(false);
     setIndex((i) => (i < total - 1 ? i + 1 : 0));
   }, [total]);
 
   const shuffle = useCallback(() => {
-    setDeck(shuffleArray(flashcards));
+    setDeck(shuffleArray(deck));
     setIndex(0);
     setFlipped(false);
-  }, [flashcards]);
+    setShowDetails(false);
+  }, [deck]);
 
   const restart = useCallback(() => {
-    setDeck(flashcards);
+    setDeck(flashcards.length > 0 ? flashcards : deck);
     setIndex(0);
     setFlipped(false);
-  }, [flashcards]);
+    setShowDetails(false);
+  }, [flashcards, deck]);
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
@@ -64,11 +117,32 @@ export function FlashcardTab({ flashcards }: FlashcardTabProps) {
     return () => window.removeEventListener("keydown", handleKey);
   }, [prev, next, flip]);
 
+  if (generating) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
+
   if (total === 0 || !card) {
     return (
-      <p className="text-muted-foreground py-8 text-center text-sm">
-        No flashcards available.
-      </p>
+      <div className="flex flex-col items-center gap-4 py-16">
+        <p className="text-muted-foreground text-sm">
+          No flashcards available.
+        </p>
+        {sourceText && (
+          <Button onClick={generate}>
+            <Sparkles className="size-4" />
+            Generate Flashcards
+          </Button>
+        )}
+        {error && (
+          <p className="text-destructive text-center text-sm" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -76,6 +150,16 @@ export function FlashcardTab({ flashcards }: FlashcardTabProps) {
     <div className="flex flex-col items-center gap-6">
       <p className="text-muted-foreground text-sm">
         {index + 1} of {total}
+        {card.difficulty && (
+          <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">
+            {card.difficulty}
+          </span>
+        )}
+        {card.category && (
+          <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+            {card.category}
+          </span>
+        )}
       </p>
 
       <div className="w-full max-w-lg" style={{ perspective: "1000px" }}>
@@ -106,6 +190,32 @@ export function FlashcardTab({ flashcards }: FlashcardTabProps) {
           </div>
         </button>
       </div>
+
+      {(card.example || card.commonMistake) && (
+        <button
+          onClick={() => setShowDetails(!showDetails)}
+          className="text-muted-foreground text-xs hover:text-foreground transition-colors"
+        >
+          {showDetails ? "Hide details" : "Show example / common mistake"}
+        </button>
+      )}
+
+      {showDetails && (
+        <div className="w-full max-w-lg flex flex-col gap-2 rounded-lg border p-4 text-sm">
+          {card.example && (
+            <div>
+              <p className="text-xs font-medium">Example</p>
+              <p className="text-muted-foreground text-xs">{card.example}</p>
+            </div>
+          )}
+          {card.commonMistake && (
+            <div>
+              <p className="text-xs font-medium text-red-600 dark:text-red-400">Common Mistake</p>
+              <p className="text-muted-foreground text-xs">{card.commonMistake}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       <p className="text-muted-foreground text-xs">
         Click card or press Space to flip · Arrow keys to navigate
@@ -155,6 +265,13 @@ export function FlashcardTab({ flashcards }: FlashcardTabProps) {
           aria-label="Next card"
         >
           <ArrowRight className="size-4" />
+        </Button>
+      </div>
+
+      <div className="flex justify-end w-full max-w-lg">
+        <Button variant="outline" size="sm" onClick={generate}>
+          <Sparkles className="size-4" />
+          Regenerate with AI
         </Button>
       </div>
     </div>

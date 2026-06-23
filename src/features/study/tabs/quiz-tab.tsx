@@ -16,6 +16,7 @@ import {
 import { useMounted } from "@/hooks/use-mounted";
 import { logAIEvent } from "@/lib/debug";
 import { generateQuizAction } from "@/app/(app)/study/actions";
+import { buildQuizContext } from "@/prompts/quiz-context";
 
 import { QuizSetup } from "./quiz-setup";
 
@@ -39,23 +40,6 @@ interface QuizSession {
 }
 
 type Phase = "setup" | "generating" | "answering" | "answered" | "results";
-
-function buildQuizContext(
-  sourceText: string,
-  knowledge?: DocumentKnowledge
-): string {
-  if (!knowledge || knowledge.concepts.length === 0) return sourceText;
-
-  const conceptList = knowledge.concepts
-    .map((c) => `- ${c.name}: ${c.explanation}`)
-    .join("\n");
-  const termList = knowledge.terms
-    .slice(0, 20)
-    .map((t) => `- ${t.term}: ${t.definition}`)
-    .join("\n");
-
-  return `${sourceText}\n\n---\nKEY CONCEPTS (use these for questions):\n${conceptList}\n\nKEY TERMS:\n${termList}`;
-}
 
 export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
   const mounted = useMounted();

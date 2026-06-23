@@ -22,6 +22,30 @@ function buildKnowledgeHint(knowledge?: DocumentKnowledge): string {
     hint += `\nKNOWN TERMS (include these): ${termNames}`;
   }
 
+  if (knowledge.relationships.length > 0) {
+    const rels = knowledge.relationships
+      .slice(0, 10)
+      .map((r) => `${r.from} ${r.type.replaceAll("_", " ")} ${r.to}`)
+      .join("; ");
+    hint += `\nKNOWN RELATIONSHIPS: ${rels}`;
+  }
+
+  if (knowledge.commonMistakes.length > 0) {
+    const mistakes = knowledge.commonMistakes
+      .slice(0, 10)
+      .map((m) => `${m.concept}: ${m.mistake}`)
+      .join("; ");
+    hint += `\nCOMMON MISTAKES TO TEST: ${mistakes}`;
+  }
+
+  if (knowledge.processes.length > 0) {
+    const procs = knowledge.processes
+      .slice(0, 5)
+      .map((p) => p.name)
+      .join(", ");
+    hint += `\nKNOWN PROCESSES: ${procs}`;
+  }
+
   return hint;
 }
 
@@ -72,7 +96,7 @@ export function buildFlashcardsPrompt(
 
   return {
     system:
-      "You are an expert teacher creating flashcards. Respond with ONLY a valid JSON object. Start with { end with }.",
+      "You are an expert teacher creating flashcards for student review. Respond with ONLY a valid JSON object. Start with { end with }.",
     user: `You must follow these two steps IN ORDER:
 
 STEP 1 — SCAN: Read the ENTIRE material below. Mentally list every heading, topic, concept, and defined term you find.
@@ -83,18 +107,26 @@ Return: {"flashcards": [flashcard objects]}
 
 Each flashcard:
 {
-  "term": "A question testing understanding (not just a word)",
+  "term": "A question or concept name",
   "definition": "Clear, complete answer in student-friendly language",
   "category": "topic area",
-  "difficulty": "basic"
+  "difficulty": "basic",
+  "example": "a concrete example if applicable",
+  "commonMistake": "what students often get wrong about this"
 }
 
-Required: term, definition. Optional: category, difficulty.
+DIFFICULTY VALUES:
+- "basic" = simple recall
+- "intermediate" = requires understanding
+- "advanced" = requires analysis or application
+
+Required: term, definition. Optional: category, difficulty, example, commonMistake.
 
 RULES:
-- Cover ALL major topics — do not cluster questions from just one section
-- Questions that test understanding, NOT vocabulary copying
-- Cover definitions, processes, comparisons, cause-and-effect
+- Cover ALL major topics — do not cluster from just one section
+- Mix card types: definitions, processes, comparisons, cause-and-effect, applications
+- Include "example" when a concrete illustration helps understanding
+- Include "commonMistake" when students commonly confuse this topic
 - No duplicates, no trivial facts
 ${hint}
 MATERIAL:

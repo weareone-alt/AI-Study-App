@@ -6,8 +6,8 @@ import { useCallback, useState } from "react";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/hooks/use-mounted";
-import { getStudyPack, getStudyPacks } from "@/lib/storage/study-pack-storage";
-import type { StudyPack } from "@/lib/ai/ai-types";
+import { getStudyPack, getStudyPacks, saveStudyPack } from "@/lib/storage/study-pack-storage";
+import type { StudyPack, Flashcard } from "@/lib/ai/ai-types";
 
 import { QuizTab } from "@/features/study/tabs/quiz-tab";
 import { FlashcardTab } from "@/features/study/tabs/flashcard-tab";
@@ -42,6 +42,18 @@ export function ArenaView() {
     setPack(getStudyPack(id));
     setActiveTab("quiz");
   }, []);
+
+  const onFlashcardsGenerated = useCallback(
+    (flashcards: Flashcard[]) => {
+      setPack((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, flashcards };
+        saveStudyPack(updated);
+        return updated;
+      });
+    },
+    []
+  );
 
   if (!mounted || !loaded) return null;
 
@@ -104,7 +116,12 @@ export function ArenaView() {
                 />
               )}
               {activeTab === "flashcards" && (
-                <FlashcardTab flashcards={pack.flashcards} />
+                <FlashcardTab
+                  flashcards={pack.flashcards}
+                  sourceText={pack.sourceText ?? ""}
+                  knowledge={pack.knowledge}
+                  onGenerated={onFlashcardsGenerated}
+                />
               )}
             </ErrorBoundary>
           </div>
