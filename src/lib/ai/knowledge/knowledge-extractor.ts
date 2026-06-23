@@ -15,12 +15,6 @@ function getMaxInput(): number {
   return provider === "ollama" ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
 }
 
-function cap(text: string): string {
-  const trimmed = text.trim();
-  const limit = getMaxInput();
-  return trimmed.length > limit ? trimmed.slice(0, limit) : trimmed;
-}
-
 function emptyKnowledge(): DocumentKnowledge {
   return {
     metadata: {
@@ -303,47 +297,166 @@ export interface KnowledgeResult {
   error?: string;
 }
 
+function splitIntoChunks(text: string, maxChunkSize: number): string[] {
+  if (text.length <= maxChunkSize) return [text];
+
+  const chunks: string[] = [];
+  const paragraphs = text.split(/\n\n+/);
+  let current = "";
+
+  for (const para of paragraphs) {
+    if (current.length + para.length + 2 > maxChunkSize && current.length > 0) {
+      chunks.push(current.trim());
+      current = para;
+    } else {
+      current += (current ? "\n\n" : "") + para;
+    }
+  }
+  if (current.trim()) chunks.push(current.trim());
+
+  return chunks;
+}
+
+function mergeKnowledge(parts: DocumentKnowledge[]): DocumentKnowledge {
+  const merged = emptyKnowledge();
+
+  for (const part of parts) {
+    if (part.metadata.subject && !merged.metadata.subject) {
+      merged.metadata.subject = part.metadata.subject;
+    }
+    if (part.metadata.title && !merged.metadata.title) {
+      merged.metadata.title = part.metadata.title;
+    }
+    merged.headings.push(...part.headings);
+    merged.concepts.push(...part.concepts);
+    merged.relationships.push(...part.relationships);
+    merged.processes.push(...part.processes);
+    merged.examples.push(...part.examples);
+    merged.people.push(...part.people);
+    merged.questions.push(...part.questions);
+    merged.commonMistakes.push(...part.commonMistakes);
+
+    for (const term of part.terms) {
+      if (
+        !merged.terms.some(
+          (t) => t.term.toLowerCase() === term.term.toLowerCase()
+        )
+      ) {
+        merged.terms.push(term);
+      }
+    }
+  }
+
+  merged.terms.sort((a, b) => a.term.localeCompare(b.term));
+
+  const seenConcepts = new Set<string>();
+  merged.concepts = merged.concepts.filter((c) => {
+    const key = c.name.toLowerCase();
+    if (seenConcepts.has(key)) return false;
+    seenConcepts.add(key);
+    return true;
+  });
+
+  return merged;
+}
+
+async function extractChunk(
+  chunkText: string,
+  filename: string,
+  chunkIndex: number,
+  totalChunks: number
+): Promise<DocumentKnowledge> {
+  const prompt = buildKnowledgeExtractionPrompt(chunkText, filename);
+  const orchestrator = getOrchestrator();
+  const response = await withTimeout(
+    orchestrator.complete({
+      systemPrompt: prompt.system,
+      userPrompt: prompt.user,
+      maxTokens: 4096,
+      label: `knowledge-chunk-${chunkIndex + 1}/${totalChunks}`,
+    }),
+    TIMEOUT_MS,
+    `KnowledgeChunk${chunkIndex + 1}`
+  );
+  const parsed = parseJSON(response.text);
+  if (!parsed.ok) throw new Error(`Parse failed for chunk ${chunkIndex + 1}`);
+  return validateKnowledge(parsed.data as Record<string, unknown>);
+}
+
 export async function extractDocumentKnowledge(
   sourceText: string,
   filename: string
 ): Promise<KnowledgeResult> {
   const start = Date.now();
+  const trimmed = sourceText.trim();
+  if (!trimmed) return { success: false, error: "No source text." };
+
+  const maxInput = getMaxInput();
+  const isLargeDocument = trimmed.length > maxInput;
+
   logAIEvent({
     feature: "Knowledge Extraction",
     stage: "Start",
-    message: "Extracting document knowledge",
+    message: isLargeDocument
+      ? `Chunked extraction (${Math.ceil(trimmed.length / maxInput)} chunks)`
+      : "Direct extraction",
+    details: { textLength: trimmed.length, maxInput, chunked: isLargeDocument },
   });
-
-  const input = cap(sourceText);
-  if (!input) return { success: false, error: "No source text." };
 
   const { data, usedFallback } = await withRetry(
     async () => {
-      const prompt = buildKnowledgeExtractionPrompt(input, filename);
-      const orchestrator = getOrchestrator();
-      const response = await withTimeout(
-        orchestrator.complete({
-          systemPrompt: prompt.system,
-          userPrompt: prompt.user,
-          maxTokens: 4096,
-          label: "knowledge-extraction",
-        }),
-        TIMEOUT_MS,
-        "KnowledgeExtraction"
-      );
-      const parsed = parseJSON(response.text);
-      if (!parsed.ok) throw new Error("Parse failed");
-      const raw = parsed.data as Record<string, unknown>;
-      const knowledge = validateKnowledge(raw);
+      if (!isLargeDocument) {
+        const prompt = buildKnowledgeExtractionPrompt(trimmed, filename);
+        const orchestrator = getOrchestrator();
+        const response = await withTimeout(
+          orchestrator.complete({
+            systemPrompt: prompt.system,
+            userPrompt: prompt.user,
+            maxTokens: 4096,
+            label: "knowledge-extraction",
+          }),
+          TIMEOUT_MS,
+          "KnowledgeExtraction"
+        );
+        const parsed = parseJSON(response.text);
+        if (!parsed.ok) throw new Error("Parse failed");
+        const knowledge = validateKnowledge(
+          parsed.data as Record<string, unknown>
+        );
 
-      if (knowledge.terms.length === 0 && knowledge.concepts.length === 0) {
-        throw new Error("No knowledge extracted");
+        if (knowledge.terms.length === 0 && knowledge.concepts.length === 0) {
+          throw new Error("No knowledge extracted");
+        }
+
+        return knowledge;
       }
 
-      knowledge.metadata.wordCount = input.split(/\s+/).length;
-      knowledge.extractedAt = new Date().toISOString();
+      const chunks = splitIntoChunks(trimmed, maxInput);
+      const parts: DocumentKnowledge[] = [];
 
-      return knowledge;
+      for (let i = 0; i < chunks.length; i++) {
+        logAIEvent({
+          feature: "Knowledge Extraction",
+          stage: "Chunk",
+          message: `Processing chunk ${i + 1}/${chunks.length}`,
+          details: {
+            chunk: i + 1,
+            total: chunks.length,
+            size: chunks[i]!.length,
+          },
+        });
+
+        const part = await extractChunk(chunks[i]!, filename, i, chunks.length);
+        parts.push(part);
+      }
+
+      const merged = mergeKnowledge(parts);
+
+      if (merged.terms.length === 0 && merged.concepts.length === 0) {
+        throw new Error("No knowledge extracted from any chunk");
+      }
+
+      return merged;
     },
     {
       retries: 1,
@@ -363,6 +476,10 @@ export async function extractDocumentKnowledge(
     return { success: false, error: "Could not extract document knowledge." };
   }
 
+  data.metadata.wordCount = trimmed.split(/\s+/).length;
+  data.metadata.title = data.metadata.title || filename;
+  data.extractedAt = new Date().toISOString();
+
   logAIEvent({
     feature: "Knowledge Extraction",
     stage: "Complete",
@@ -375,6 +492,7 @@ export async function extractDocumentKnowledge(
       relationships: data.relationships.length,
       processes: data.processes.length,
       people: data.people.length,
+      chunked: isLargeDocument,
     },
   });
 

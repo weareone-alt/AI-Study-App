@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, FileText, ScrollText } from "lucide-react";
+import { BookOpen, FileText, Lightbulb, ScrollText } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -20,11 +20,13 @@ import type {
 import { SummaryTab } from "./tabs/summary-tab";
 import { StudyGuideTab } from "./tabs/study-guide-tab";
 import { GlossaryTab } from "./tabs/glossary-tab";
+import { ConceptsTab } from "./tabs/concepts-tab";
 
 const tabs = [
   { id: "summary", label: "Summary", icon: FileText },
   { id: "guide", label: "Study Guide", icon: BookOpen },
   { id: "glossary", label: "Glossary", icon: ScrollText },
+  { id: "concepts", label: "Concepts", icon: Lightbulb },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -154,6 +156,9 @@ export function StudyView() {
                   knowledge={pack.knowledge}
                   onGenerated={onGlossaryGenerated}
                 />
+              )}
+              {activeTab === "concepts" && (
+                <ConceptsTab knowledge={pack.knowledge} />
               )}
             </ErrorBoundary>
           </div>
