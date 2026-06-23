@@ -12,7 +12,81 @@ export function buildKnowledgeExtractionPrompt(
   if (isLocalProvider()) {
     return buildLocalPrompt(text);
   }
-  return buildCloudPrompt(text, filename);
+  return buildCloudPass1Prompt(text, filename);
+}
+
+export function buildCloudPass2Prompt(
+  text: string,
+  headingNames: string[],
+  termNames: string[]
+): {
+  system: string;
+  user: string;
+} {
+  const headingList = headingNames.join(", ");
+  const termList = termNames.join(", ");
+
+  return {
+    system:
+      "You analyze study materials for deeper understanding. Respond with ONLY valid JSON. Start with { end with }.",
+    user: `The material below has these headings: ${headingList}
+And these terms: ${termList}
+
+Now extract the DEEPER knowledge. Return:
+
+{
+  "concepts": [
+    {
+      "name": "major idea, model, theory, or framework",
+      "explanation": "what it means from the material",
+      "importance": "important",
+      "difficulty": "basic",
+      "learningType": "understand",
+      "prerequisites": [],
+      "relatedConcepts": [],
+      "examples": []
+    }
+  ],
+  "relationships": [
+    {
+      "type": "cause_effect",
+      "from": "concept A",
+      "to": "concept B",
+      "description": "how they relate"
+    }
+  ],
+  "processes": [],
+  "examples": [
+    {
+      "concept": "concept name",
+      "example": "example from material",
+      "explanation": "why it matters"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "concept": "concept name",
+      "mistake": "what students get wrong",
+      "correction": "correct understanding"
+    }
+  ]
+}
+
+RULES:
+- A concept is a MAJOR IDEA, MODEL, THEORY, or FRAMEWORK — bigger than a single term
+- Extract concepts for EVERY major topic in the material, not just 3-5
+- If the material has 10 major topics, extract 10 concepts
+- Relationships: only if the material shows clear connections
+- Common mistakes: identify concepts students commonly confuse
+- Examples: only if the material provides specific examples
+- Empty array [] for categories not in the material
+- Do NOT invent data not in the material
+
+MATERIAL:
+${text}
+
+JSON only:`,
+  };
 }
 
 function buildLocalPrompt(text: string): { system: string; user: string } {
@@ -50,19 +124,18 @@ JSON only:`,
   };
 }
 
-function buildCloudPrompt(
+function buildCloudPass1Prompt(
   text: string,
   filename: string
 ): { system: string; user: string } {
   return {
     system:
-      "You are a document analyzer. Your PRIMARY job is to extract EVERY heading and EVERY term with its definition. Completeness is more important than complexity. Respond with ONLY a valid JSON object. Start with { end with }.",
-    user: `STEP 1 — Read the ENTIRE material. Count every heading and every term that has a definition.
+      "You extract EVERY heading and EVERY defined term from study materials. Completeness is your #1 priority. Respond with ONLY valid JSON. Start with { end with }.",
+    user: `STEP 1 — Read the ENTIRE material below. Count every heading and every term that has a definition.
 
-STEP 2 — Extract them ALL into the JSON below. Your #1 priority is: DO NOT SKIP ANY HEADING OR DEFINED TERM.
+STEP 2 — Extract ALL of them. If you count 20 headings, return 20. If you count 15 terms, return 15. Do NOT skip any.
 
-STEP 3 — ONLY if the material contains them, also extract: relationships, processes, examples, people, common mistakes. If the material does not contain these, use empty arrays. Do NOT invent data.
-
+Return:
 {
   "metadata": {
     "title": "${filename.replace(/"/g, "")}",
@@ -72,60 +145,34 @@ STEP 3 — ONLY if the material contains them, also extract: relationships, proc
     "wordCount": 0
   },
   "headings": [
-    {"text": "every heading in the document", "level": 1}
+    {"text": "heading text exactly as written", "level": 1}
   ],
   "terms": [
     {
-      "term": "every term that has a definition",
-      "definition": "the definition FROM the material",
+      "term": "term exactly as written in material",
+      "definition": "definition exactly as written in material",
       "importance": "important",
       "difficulty": "basic",
       "relatedTerms": []
     }
   ],
-  "concepts": [
-    {
-      "name": "major idea, model, theory, or framework",
-      "explanation": "explanation from the material",
-      "importance": "important",
-      "difficulty": "basic",
-      "learningType": "understand",
-      "prerequisites": [],
-      "relatedConcepts": [],
-      "examples": []
-    }
-  ],
-  "relationships": [],
-  "processes": [],
-  "examples": [],
-  "people": [],
-  "questions": [],
-  "commonMistakes": []
+  "people": [
+    {"name": "person name", "contribution": "what they contributed", "importance": "important"}
+  ]
 }
 
-PRIORITY ORDER (most important first):
-1. HEADINGS — extract every single heading/topic name. If you see 20 headings, return 20.
-2. TERMS — extract every term that has a definition written after it. Use the EXACT definition from the material.
-3. CONCEPTS — extract major ideas, models, theories, frameworks. A concept is bigger than a term — it's a theory, model, or major idea.
-4. PEOPLE — extract named people with what they contributed.
-5. RELATIONSHIPS — only if the material shows clear connections between concepts.
-6. PROCESSES — only if the material describes step-by-step procedures.
-7. EXAMPLES — only if the material gives specific examples.
-8. COMMON MISTAKES — only if the material mentions what students get wrong.
+WHAT COUNTS AS A HEADING:
+- Any bold/underlined topic name
+- Any line that introduces a new section or topic
+- Named models, theories, frameworks are headings too
 
-FIELD VALUES:
-- importance: "critical", "important", or "supporting"
-- difficulty: "basic", "intermediate", or "advanced"
-- learningType: "memorize", "understand", "apply", or "calculate"
+WHAT COUNTS AS A TERM:
+- Any word or phrase that is followed by a definition or explanation
+- Named models (Clinical Model, Adaptive Model, etc.)
+- Named concepts (Public Health, Community Health, SDH, etc.)
+- Named roles (Public Health Nursing, Community Health Nursing, etc.)
 
-CRITICAL RULES:
-- If the material has 20 headings, you MUST return 20 headings
-- If the material defines 15 terms, you MUST return 15 terms
-- Use definitions FROM the material — never invent definitions
-- Empty array [] for categories not found in the material
-- Do NOT make up relationships, processes, or examples that aren't in the material
-
-FILENAME: ${filename}
+CRITICAL: If you see a heading with a bullet point explanation after it, that heading IS a term. Extract it with its definition.
 
 MATERIAL:
 ${text}
