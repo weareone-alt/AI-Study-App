@@ -12,9 +12,24 @@ export const VALID_DIFFICULTIES = ["easy", "medium", "hard", "expert"] as const;
 
 export type ValidDifficulty = (typeof VALID_DIFFICULTIES)[number];
 
+export type ValidatedFlashcardDifficulty =
+  | "basic"
+  | "intermediate"
+  | "advanced";
+
+export const VALID_FLASHCARD_DIFFICULTIES: ValidatedFlashcardDifficulty[] = [
+  "basic",
+  "intermediate",
+  "advanced",
+];
+
 export interface ValidatedFlashcard {
   term: string;
   definition: string;
+  category?: string;
+  difficulty?: ValidatedFlashcardDifficulty;
+  example?: string;
+  commonMistake?: string;
 }
 
 export interface ValidatedGlossaryTerm {
@@ -34,6 +49,7 @@ export interface ValidatedQuizQuestion {
   correctAnswer: string;
   explanation: string;
   difficulty?: ValidDifficulty;
+  sourceConcept?: string;
 }
 
 export interface ValidatedStudyPack {

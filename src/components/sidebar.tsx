@@ -3,9 +3,11 @@
 import {
   BookOpen,
   Home,
+  Library,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Swords,
   Upload,
 } from "lucide-react";
 import Link from "next/link";
@@ -19,7 +21,9 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/upload", label: "Upload", icon: Upload },
+  { href: "/library", label: "Library", icon: Library },
   { href: "/study", label: "Study", icon: BookOpen },
+  { href: "/arena", label: "Arena", icon: Swords },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 

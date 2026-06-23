@@ -1,11 +1,12 @@
 "use client";
 
-import { BookOpen, Brain, FileText, ListChecks, Trash2 } from "lucide-react";
+import { BookOpen, FileText, Swords, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -19,6 +20,10 @@ import {
   deleteStudyPack,
   getStudyPacks,
 } from "@/lib/storage/study-pack-storage";
+
+interface StudyPackListProps {
+  mode?: "library" | "study" | "arena";
+}
 
 function formatDate(iso: string): string {
   try {
@@ -39,7 +44,7 @@ function truncate(text: string, max: number): string {
   return text.slice(0, max).trimEnd() + "...";
 }
 
-export function StudyPackList() {
+export function StudyPackList({ mode = "library" }: StudyPackListProps) {
   const mounted = useMounted();
   const [packs, setPacks] = useState<StudyPack[]>([]);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
@@ -56,16 +61,14 @@ export function StudyPackList() {
     setPendingDelete(null);
   }, []);
 
-  if (!mounted) {
-    return null;
-  }
+  if (!mounted) return null;
 
   if (packs.length === 0) {
     return (
       <EmptyState
         icon={BookOpen}
         title="No study materials available"
-        description="Upload your notes first, then generate study materials to review here."
+        description="Upload your notes first to get started."
         action={{ label: "Upload Materials", href: "/upload" }}
       />
     );
@@ -76,9 +79,21 @@ export function StudyPackList() {
       <p className="text-muted-foreground text-sm">
         {packs.length} {packs.length === 1 ? "study pack" : "study packs"}
       </p>
-      {packs.map((pack) => (
-        <Link key={pack.id} href={`/study/${pack.id}`} className="block">
-          <Card className="hover:bg-accent transition-colors">
+      {packs.map((pack) => {
+        const href =
+          mode === "study"
+            ? `/study/${pack.id}`
+            : mode === "arena"
+              ? `/arena/${pack.id}`
+              : undefined;
+
+        const card = (
+          <Card
+            key={pack.id}
+            className={
+              href ? "hover:bg-accent transition-colors" : "transition-colors"
+            }
+          >
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-col gap-1">
@@ -126,27 +141,53 @@ export function StudyPackList() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground mb-3 text-sm">
-                {truncate(pack.summary, 150)}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                  <Brain className="size-3" />
-                  {pack.flashcards.length} flashcards
-                </span>
-                <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                  <BookOpen className="size-3" />
-                  {pack.studyGuide.length} sections
-                </span>
-                <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                  <ListChecks className="size-3" />
-                  Quiz on demand
-                </span>
-              </div>
+              {pack.summary ? (
+                <p className="text-muted-foreground text-sm">
+                  {truncate(pack.summary, 150)}
+                </p>
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  Document processed — ready to generate study materials
+                </p>
+              )}
+              {mode === "library" && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    href={`/study/${pack.id}`}
+                    className={buttonVariants({
+                      variant: "default",
+                      size: "sm",
+                    })}
+                  >
+                    <BookOpen className="size-4" />
+                    Study
+                  </Link>
+                  <Link
+                    href={`/arena/${pack.id}`}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                  >
+                    <Swords className="size-4" />
+                    Arena
+                  </Link>
+                </div>
+              )}
             </CardContent>
           </Card>
-        </Link>
-      ))}
+        );
+
+        if (href) {
+          return (
+            <Link key={pack.id} href={href} className="block">
+              {card}
+            </Link>
+          );
+        }
+
+        return <div key={pack.id}>{card}</div>;
+      })}
     </div>
   );
 }

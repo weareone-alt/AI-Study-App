@@ -188,7 +188,7 @@ export function QuizSetup({ initialConfig, onStart }: QuizSetupProps) {
 
       <Button onClick={handleStart} size="lg" className="w-full">
         <Play className="size-4" />
-        Generate Quiz ({getEffectiveCount()} questions)
+        Start Quiz ({getEffectiveCount()} questions)
       </Button>
     </div>
   );

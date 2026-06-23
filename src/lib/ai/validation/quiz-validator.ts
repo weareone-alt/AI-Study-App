@@ -51,7 +51,20 @@ function validateQuestion(raw: unknown): ValidatedQuizQuestion | null {
     correctAnswer = normalizeTrueFalse(correctAnswer);
   }
 
-  return { type, question, options, correctAnswer, explanation, difficulty };
+  const sourceConcept =
+    typeof item.sourceConcept === "string" && item.sourceConcept.length > 0
+      ? item.sourceConcept
+      : undefined;
+
+  return {
+    type,
+    question,
+    options,
+    correctAnswer,
+    explanation,
+    difficulty,
+    sourceConcept,
+  };
 }
 
 function normalizeType(raw: unknown): ValidQuestionType {

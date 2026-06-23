@@ -38,6 +38,11 @@ function normalizeQuestion(
     options = ["True", "False"];
   }
 
+  const sourceConcept =
+    q.sourceConcept && typeof q.sourceConcept === "string"
+      ? q.sourceConcept.trim()
+      : undefined;
+
   return {
     type,
     question,
@@ -45,6 +50,7 @@ function normalizeQuestion(
     correctAnswer,
     explanation,
     difficulty,
+    ...(sourceConcept && sourceConcept.length > 0 ? { sourceConcept } : {}),
   };
 }
 

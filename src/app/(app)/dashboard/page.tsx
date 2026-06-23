@@ -1,4 +1,4 @@
-import { BookOpen, FileText, ListChecks, Upload } from "lucide-react";
+import { FileText, Library, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -24,22 +24,10 @@ const quickActions = [
     href: "/upload",
   },
   {
-    icon: ListChecks,
-    title: "Take a Quiz",
-    description: "Test your knowledge",
-    href: "/study",
-  },
-  {
-    icon: BookOpen,
-    title: "Review Flashcards",
-    description: "Study key concepts",
-    href: "/study",
-  },
-  {
-    icon: FileText,
-    title: "View Summaries",
-    description: "Read condensed overviews",
-    href: "/study",
+    icon: Library,
+    title: "Library",
+    description: "View your study packs",
+    href: "/library",
   },
 ];
 
@@ -59,7 +47,7 @@ export default function DashboardPage() {
 
       <section>
         <h2 className="mb-4 text-lg font-medium">Quick Actions</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {quickActions.map((action) => (
             <Link key={action.title} href={action.href}>
               <Card className="hover:bg-accent h-full transition-colors">

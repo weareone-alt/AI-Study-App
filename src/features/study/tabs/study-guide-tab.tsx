@@ -1,16 +1,67 @@
-import type { StudyGuideSection } from "@/lib/ai/ai-types";
+"use client";
+
+import { Sparkles } from "lucide-react";
+import { useCallback, useState } from "react";
+
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { GenerationProgress } from "@/components/generation-progress";
+import type { StudyGuideSection } from "@/lib/ai/ai-types";
+import { generateStudyGuideAction } from "@/app/(app)/study/section-actions";
 
 interface StudyGuideTabProps {
   sections: StudyGuideSection[];
+  sourceText: string;
+  onGenerated: (sections: StudyGuideSection[]) => void;
 }
 
-export function StudyGuideTab({ sections }: StudyGuideTabProps) {
+export function StudyGuideTab({
+  sections,
+  sourceText,
+  onGenerated,
+}: StudyGuideTabProps) {
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const generate = useCallback(async () => {
+    setGenerating(true);
+    setError(undefined);
+
+    const result = await generateStudyGuideAction(sourceText);
+
+    if (result.success && result.studyGuide) {
+      onGenerated(result.studyGuide);
+    } else {
+      setError(result.error ?? "Failed to generate study guide.");
+    }
+
+    setGenerating(false);
+  }, [sourceText, onGenerated]);
+
+  if (generating) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
+
   if (sections.length === 0) {
     return (
-      <p className="text-muted-foreground py-8 text-center text-sm">
-        No study guide sections available.
-      </p>
+      <div className="flex flex-col items-center gap-4 py-16">
+        <p className="text-muted-foreground text-sm">
+          No study guide generated yet.
+        </p>
+        <Button onClick={generate}>
+          <Sparkles className="size-4" />
+          Generate Study Guide
+        </Button>
+        {error && (
+          <p className="text-destructive text-center text-sm" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -32,6 +83,12 @@ export function StudyGuideTab({ sections }: StudyGuideTabProps) {
           </CardContent>
         </Card>
       ))}
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" onClick={generate}>
+          <Sparkles className="size-4" />
+          Regenerate
+        </Button>
+      </div>
     </div>
   );
 }

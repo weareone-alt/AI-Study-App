@@ -1,5 +1,7 @@
 export type GenerationStatus = "idle" | "generating" | "completed" | "error";
 
+export type StudyPackStatus = "pending" | "generating" | "completed" | "failed";
+
 export type QuizDifficulty = "easy" | "medium" | "hard" | "expert";
 
 export type QuizQuestionType =
@@ -65,9 +67,21 @@ export const QUIZ_MODE_OPTIONS: {
   },
 ];
 
+export type FlashcardDifficulty = "basic" | "intermediate" | "advanced";
+
+export const VALID_FLASHCARD_DIFFICULTIES: FlashcardDifficulty[] = [
+  "basic",
+  "intermediate",
+  "advanced",
+];
+
 export interface Flashcard {
   term: string;
   definition: string;
+  category?: string;
+  difficulty?: FlashcardDifficulty;
+  example?: string;
+  commonMistake?: string;
 }
 
 export interface QuizQuestion {
@@ -77,6 +91,7 @@ export interface QuizQuestion {
   correctAnswer: string;
   explanation: string;
   difficulty?: QuizDifficulty;
+  sourceConcept?: string;
 }
 
 export interface GlossaryTerm {
@@ -99,8 +114,10 @@ export interface StudyPack {
   studyGuide: StudyGuideSection[];
   glossary: GlossaryTerm[];
   generatedAt: string;
-  status: GenerationStatus;
+  status: GenerationStatus | StudyPackStatus;
   error?: string;
+  quizVersion?: number;
+  generationError?: string;
 }
 
 export interface AICompletionRequest {

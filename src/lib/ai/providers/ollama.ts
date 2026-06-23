@@ -1,7 +1,7 @@
 import type { AICompletionRequest, AICompletionResponse } from "../ai-types";
 import type { AIProvider } from "../ai-client";
 
-const DEFAULT_MODEL = "llama3.2";
+const DEFAULT_MODEL = "qwen2.5:14b";
 const DEFAULT_BASE_URL = "http://localhost:11434";
 
 export function createOllamaProvider(model?: string): AIProvider {
@@ -30,8 +30,9 @@ export function createOllamaProvider(model?: string): AIProvider {
               { role: "user", content: request.userPrompt },
             ],
             options: {
-              num_predict: request.maxTokens,
+              num_predict: Math.min(request.maxTokens, 2048),
               temperature: 0.3,
+              num_ctx: 8192,
             },
           }),
         });

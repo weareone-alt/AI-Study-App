@@ -4,8 +4,6 @@ import { processDocument } from "@/lib/document-processor";
 import type { ProcessedDocument } from "@/lib/document-types";
 import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
 import { MAX_FILE_SIZE } from "@/features/upload/types";
-import type { StudyPack } from "@/lib/ai/ai-types";
-import { generateStudyPackService } from "@/lib/ai/services/study-pack-service";
 
 interface ProcessResult {
   success: boolean;
@@ -47,23 +45,4 @@ export async function processFileAction(
     const message = e instanceof Error ? e.message : "Processing failed.";
     return { success: false, error: message };
   }
-}
-
-interface GenerateResult {
-  success: boolean;
-  studyPack?: StudyPack;
-  error?: string;
-}
-
-export async function generateStudyPackAction(
-  text: string,
-  filename: string
-): Promise<GenerateResult> {
-  const result = await generateStudyPackService(text, filename);
-
-  if (result.success) {
-    return { success: true, studyPack: result.data };
-  }
-
-  return { success: false, error: result.error };
 }

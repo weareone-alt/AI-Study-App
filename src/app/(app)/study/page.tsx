@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/page-header";
-import { StudyPackList } from "@/features/study/study-pack-list";
+import { StudyView } from "@/features/study/study-view";
 
 export const metadata: Metadata = {
   title: "Study",
@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 
 export default function StudyPage() {
   return (
-    <div className="flex flex-col gap-8 p-4 lg:p-8">
+    <div className="flex flex-col gap-6 p-4 lg:p-8">
       <PageHeader
         title="Study"
-        description="Review your generated flashcards, quizzes, summaries, and study guides."
+        description="Generate summaries, study guides, and glossaries."
       />
-      <StudyPackList />
+      <StudyView />
     </div>
   );
 }

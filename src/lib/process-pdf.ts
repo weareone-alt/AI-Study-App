@@ -1,6 +1,7 @@
 export async function extractPdfText(buffer: Buffer): Promise<string> {
-  // pdf-parse is a CJS module; dynamic import avoids Turbopack ESM resolution issues
-  const pdfParse = (await import("pdf-parse")).default;
+  // Import the core lib directly — the main index.js has a debug-mode bug
+  // that tries to read a test PDF file when module.parent is null (ESM/Turbopack)
+  const pdfParse = (await import("pdf-parse/lib/pdf-parse.js")).default;
   const result = await pdfParse(buffer);
   return result.text;
 }

@@ -1,23 +1,68 @@
 "use client";
 
-import { Search } from "lucide-react";
-import { useState } from "react";
+import { Search, Sparkles } from "lucide-react";
+import { useCallback, useState } from "react";
 
-import type { GlossaryTerm } from "@/lib/ai/ai-types";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { GenerationProgress } from "@/components/generation-progress";
+import type { GlossaryTerm } from "@/lib/ai/ai-types";
+import { generateGlossaryAction } from "@/app/(app)/study/section-actions";
 
 interface GlossaryTabProps {
   terms: GlossaryTerm[];
+  sourceText: string;
+  onGenerated: (terms: GlossaryTerm[]) => void;
 }
 
-export function GlossaryTab({ terms }: GlossaryTabProps) {
+export function GlossaryTab({
+  terms,
+  sourceText,
+  onGenerated,
+}: GlossaryTabProps) {
   const [filter, setFilter] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const generate = useCallback(async () => {
+    setGenerating(true);
+    setError(undefined);
+
+    const result = await generateGlossaryAction(sourceText);
+
+    if (result.success && result.glossary) {
+      onGenerated(result.glossary);
+    } else {
+      setError(result.error ?? "Failed to generate glossary.");
+    }
+
+    setGenerating(false);
+  }, [sourceText, onGenerated]);
+
+  if (generating) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
 
   if (terms.length === 0) {
     return (
-      <p className="text-muted-foreground py-8 text-center text-sm">
-        No glossary terms available.
-      </p>
+      <div className="flex flex-col items-center gap-4 py-16">
+        <p className="text-muted-foreground text-sm">
+          No glossary generated yet.
+        </p>
+        <Button onClick={generate}>
+          <Sparkles className="size-4" />
+          Generate Glossary
+        </Button>
+        {error && (
+          <p className="text-destructive text-center text-sm" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -59,6 +104,13 @@ export function GlossaryTab({ terms }: GlossaryTabProps) {
           ))}
         </div>
       )}
+
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" onClick={generate}>
+          <Sparkles className="size-4" />
+          Regenerate
+        </Button>
+      </div>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
   saveQuizConfig,
 } from "@/lib/storage/study-pack-storage";
 import { useMounted } from "@/hooks/use-mounted";
+import { logAIEvent } from "@/lib/debug";
 import { generateQuizAction } from "@/app/(app)/study/actions";
 
 import { QuizSetup } from "./quiz-setup";
@@ -59,9 +60,21 @@ export function QuizTab({ sourceText }: QuizTabProps) {
       setPhase("generating");
       setGenError(undefined);
 
+      logAIEvent({
+        feature: "Quiz",
+        stage: "Start",
+        message: `Generating ${config.questionCount} questions`,
+        details: {
+          questionCount: config.questionCount,
+          difficulty: config.difficulty,
+          types: config.questionTypes.join("+"),
+          mode: config.mode,
+        },
+      });
+
       const result = await generateQuizAction(sourceText, config);
 
-      if (result.success && result.questions) {
+      if (result.success && result.questions && result.questions.length > 0) {
         setSession({
           questions: result.questions,
           config,

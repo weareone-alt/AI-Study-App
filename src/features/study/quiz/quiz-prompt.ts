@@ -13,28 +13,28 @@ const TYPE_PROMPTS: Record<
 > = {
   multiple_choice: {
     instruction: "multiple choice with exactly 4 answer options",
-    example: `{"type":"multiple_choice","question":"What is the primary function of chlorophyll?","options":["To produce glucose directly","To absorb light energy for photosynthesis","To transport water in plants","To store chemical energy"],"correctAnswer":"To absorb light energy for photosynthesis","explanation":"Chlorophyll absorbs sunlight which powers the light-dependent reactions."}`,
+    example: `{"type":"multiple_choice","question":"What is the primary focus of public health?","options":["Treating individual patients","Promoting and protecting population health","Performing surgery","Prescribing medication"],"correctAnswer":"Promoting and protecting population health","explanation":"Public health focuses on the health of entire communities and populations, not individual treatment."}`,
   },
   true_false: {
     instruction: "true or false statements",
-    example: `{"type":"true_false","question":"Photosynthesis occurs in the mitochondria.","options":["True","False"],"correctAnswer":"False","explanation":"Photosynthesis occurs in the chloroplasts, not mitochondria."}`,
+    example: `{"type":"true_false","question":"Community health nursing focuses only on individual patients.","options":["True","False"],"correctAnswer":"False","explanation":"Community health nursing is population-focused and community-oriented, not limited to individual patients."}`,
   },
   short_answer: {
     instruction: "short answer questions (no options field)",
-    example: `{"type":"short_answer","question":"What gas do plants absorb during photosynthesis?","correctAnswer":"Carbon dioxide","explanation":"Plants take in CO2 through their stomata."}`,
+    example: `{"type":"short_answer","question":"What does WHO define as health?","correctAnswer":"A state of complete physical, mental and social well-being and not merely an absence of disease or infirmity","explanation":"This definition emphasizes well-being across all dimensions, not just the absence of illness."}`,
   },
   fill_in_blank: {
     instruction: "fill in the blank with ___ marking the blank",
-    example: `{"type":"fill_in_blank","question":"The ___ cycle uses CO2 to produce glucose.","correctAnswer":"Calvin","explanation":"The Calvin Cycle is the light-independent stage of photosynthesis."}`,
+    example: `{"type":"fill_in_blank","question":"The ___ Model views health as the absence of disease.","correctAnswer":"Clinical","explanation":"The Clinical Model is the most narrow view of health, defining it simply as no disease present."}`,
   },
   essay: {
     instruction: "essay questions with a model answer",
-    example: `{"type":"essay","question":"Explain how the light-dependent and light-independent reactions work together.","correctAnswer":"The light-dependent reactions produce ATP and NADPH which the Calvin Cycle uses to fix CO2 into glucose.","explanation":"A good answer covers both stages and their energy connection."}`,
+    example: `{"type":"essay","question":"Compare and contrast public health and community health nursing.","correctAnswer":"Public health focuses on promoting and protecting health at the population level through disease prevention and health promotion. Community health nursing is a population-focused, community-oriented approach that includes medical treatment, rehabilitation, health education, and research.","explanation":"A strong answer distinguishes the scope and focus of each discipline."}`,
   },
 };
 
 export function buildQuizSystemPrompt(): string {
-  return "You are a quiz generator. Respond with ONLY a valid JSON object. No markdown. No explanation. Start with { and end with }.";
+  return "You are a quiz generator for students. Create questions that cover ALL major topics in the material, not just one section. Respond with ONLY a valid JSON object. No markdown. No explanation. Start with { and end with }.";
 }
 
 export function buildQuizUserPrompt(text: string, config: QuizConfig): string {
@@ -77,6 +77,13 @@ Example:
 ${examples}
 ]}
 ${mcRules}
+
+IMPORTANT — COVERAGE:
+- Read the ENTIRE material below
+- Spread questions across ALL major topics — do NOT focus on just one section
+- Each question should be about a DIFFERENT concept or topic from the material
+- Use specific facts, definitions, names, and details from the material
+- Do NOT ask generic questions — questions must be answerable ONLY from this specific material
 
 RULES:
 - Generate EXACTLY ${config.questionCount} questions, no more, no less

@@ -1,35 +1,28 @@
 "use client";
 
-import {
-  ArrowLeft,
-  BookOpen,
-  Brain,
-  FileText,
-  ListChecks,
-  ScrollText,
-} from "lucide-react";
+import { ArrowLeft, BookOpen, FileText, ScrollText } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-import { EmptyState } from "@/components/empty-state";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { EmptyState } from "@/components/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/hooks/use-mounted";
-import { getStudyPack } from "@/lib/storage/study-pack-storage";
-import type { StudyPack } from "@/lib/ai/ai-types";
+import { getStudyPack, saveStudyPack } from "@/lib/storage/study-pack-storage";
+import type {
+  StudyPack,
+  GlossaryTerm,
+  StudyGuideSection,
+} from "@/lib/ai/ai-types";
 
 import { SummaryTab } from "./tabs/summary-tab";
-import { FlashcardTab } from "./tabs/flashcard-tab";
-import { QuizTab } from "./tabs/quiz-tab";
 import { StudyGuideTab } from "./tabs/study-guide-tab";
 import { GlossaryTab } from "./tabs/glossary-tab";
 
 const tabs = [
   { id: "summary", label: "Summary", icon: FileText },
-  { id: "flashcards", label: "Flashcards", icon: Brain },
-  { id: "quiz", label: "Quiz", icon: ListChecks },
-  { id: "guide", label: "Guide", icon: BookOpen },
+  { id: "guide", label: "Study Guide", icon: BookOpen },
   { id: "glossary", label: "Glossary", icon: ScrollText },
 ] as const;
 
@@ -45,6 +38,30 @@ export function StudyPackViewer({ packId }: { packId: string }) {
     setPack(getStudyPack(packId));
     setLoaded(true);
   }
+
+  const updatePack = useCallback((updates: Partial<StudyPack>) => {
+    setPack((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...updates };
+      saveStudyPack(updated);
+      return updated;
+    });
+  }, []);
+
+  const onSummaryGenerated = useCallback(
+    (summary: string) => updatePack({ summary }),
+    [updatePack]
+  );
+
+  const onGuideGenerated = useCallback(
+    (studyGuide: StudyGuideSection[]) => updatePack({ studyGuide }),
+    [updatePack]
+  );
+
+  const onGlossaryGenerated = useCallback(
+    (glossary: GlossaryTerm[]) => updatePack({ glossary }),
+    [updatePack]
+  );
 
   if (!mounted) return null;
 
@@ -65,7 +82,7 @@ export function StudyPackViewer({ packId }: { packId: string }) {
     <div className="flex flex-col gap-6 p-4 lg:p-8">
       <div className="flex items-center gap-3">
         <Link
-          href="/study"
+          href="/library"
           className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
           aria-label="Back to study packs"
         >
@@ -76,8 +93,8 @@ export function StudyPackViewer({ packId }: { packId: string }) {
             {pack.sourceFilename}
           </h1>
           <p className="text-muted-foreground text-xs">
-            {pack.flashcards.length} flashcards · {pack.glossary.length} terms ·
-            Quiz on demand
+            {pack.glossary.length > 0 && `${pack.glossary.length} terms · `}
+            {pack.studyGuide.length > 0 && `${pack.studyGuide.length} sections`}
           </p>
         </div>
       </div>
@@ -85,7 +102,7 @@ export function StudyPackViewer({ packId }: { packId: string }) {
       <div
         className="flex gap-1 overflow-x-auto border-b"
         role="tablist"
-        aria-label="Study pack sections"
+        aria-label="Study sections"
       >
         {tabs.map((tab) => (
           <button
@@ -109,17 +126,27 @@ export function StudyPackViewer({ packId }: { packId: string }) {
 
       <div id={`panel-${activeTab}`} role="tabpanel" aria-label={activeTab}>
         <ErrorBoundary feature={`Study:${activeTab}`} fallbackHome="/study">
-          {activeTab === "summary" && <SummaryTab summary={pack.summary} />}
-          {activeTab === "flashcards" && (
-            <FlashcardTab flashcards={pack.flashcards} />
-          )}
-          {activeTab === "quiz" && (
-            <QuizTab sourceText={pack.sourceText ?? ""} />
+          {activeTab === "summary" && (
+            <SummaryTab
+              summary={pack.summary}
+              sourceText={pack.sourceText ?? ""}
+              onGenerated={onSummaryGenerated}
+            />
           )}
           {activeTab === "guide" && (
-            <StudyGuideTab sections={pack.studyGuide} />
+            <StudyGuideTab
+              sections={pack.studyGuide}
+              sourceText={pack.sourceText ?? ""}
+              onGenerated={onGuideGenerated}
+            />
           )}
-          {activeTab === "glossary" && <GlossaryTab terms={pack.glossary} />}
+          {activeTab === "glossary" && (
+            <GlossaryTab
+              terms={pack.glossary}
+              sourceText={pack.sourceText ?? ""}
+              onGenerated={onGlossaryGenerated}
+            />
+          )}
         </ErrorBoundary>
       </div>
     </div>

@@ -13,8 +13,14 @@ import {
 } from "@/features/study/quiz/quiz-prompt";
 import { logAIEvent, logError, logWarning } from "@/lib/debug";
 
-const MAX_INPUT_LENGTH = 100_000;
-const SERVICE_TIMEOUT_MS = 60000;
+const MAX_INPUT_LOCAL = 15_000;
+const MAX_INPUT_CLOUD = 100_000;
+const SERVICE_TIMEOUT_MS = 120000;
+
+function getMaxInput(): number {
+  const provider = process.env.AI_PROVIDER ?? "ollama";
+  return provider === "ollama" ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
+}
 const BUFFER_QUESTIONS = 3;
 
 export async function generateQuizService(
@@ -42,10 +48,9 @@ export async function generateQuizService(
     return { success: false, error: "No source text available." };
   }
 
+  const maxInput = getMaxInput();
   const inputText =
-    trimmed.length > MAX_INPUT_LENGTH
-      ? trimmed.slice(0, MAX_INPUT_LENGTH)
-      : trimmed;
+    trimmed.length > maxInput ? trimmed.slice(0, maxInput) : trimmed;
 
   const { data: questions, usedFallback } = await withRetry(
     () => generateWithPipeline(inputText, config, false, requestId),

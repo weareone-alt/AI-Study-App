@@ -21,6 +21,6 @@ export interface OrchestratorConfig {
 }
 
 export const DEFAULT_ORCHESTRATOR_CONFIG: OrchestratorConfig = {
-  defaultTimeoutMs: 30000,
+  defaultTimeoutMs: 120000,
   defaultMaxRetries: 1,
 };

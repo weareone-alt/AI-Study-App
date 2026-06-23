@@ -1,20 +1,32 @@
-import type { StudyPack } from "../ai-types";
+import type { QuizQuestion, StudyPack } from "../ai-types";
+import { normalizeQuiz } from "../normalize/quiz-normalizer";
 import { normalizeStudyPack } from "../normalize/study-pack-normalizer";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
-import { parseStudyPackResponse } from "../parser/json-parser";
+import {
+  parseQuizResponse,
+  parseStudyPackResponse,
+} from "../parser/json-parser";
 import { fallbackStudyPack } from "../safety/fallback-data";
 import { withRetry } from "../safety/retry-system";
 import { withTimeout } from "../safety/timeout-handler";
+import { validateQuiz } from "../validation/quiz-validator";
 import { validateStudyPack } from "../validation/study-pack-validator";
 import type { ServiceResult } from "./types";
 import {
   buildStudyPackSystemPrompt,
   buildStudyPackUserPrompt,
 } from "@/prompts/study-pack";
+import {
+  buildQuestionBankSystemPrompt,
+  buildQuestionBankUserPrompt,
+  estimateQuestionCount,
+} from "@/prompts/question-bank";
 import { logAIEvent, logError, logWarning } from "@/lib/debug";
 
 const MAX_INPUT_LENGTH = 100_000;
 const SERVICE_TIMEOUT_MS = 60000;
+const QUIZ_BANK_TIMEOUT_MS = 90000;
+const CURRENT_QUIZ_VERSION = 2;
 
 export async function generateStudyPackService(
   text: string,
@@ -74,9 +86,11 @@ export async function generateStudyPackService(
     details: {
       requestId,
       flashcards: studyPack.flashcards.length,
+      quizBank: studyPack.quiz.length,
       studyGuide: studyPack.studyGuide.length,
       glossary: studyPack.glossary.length,
       summaryLength: studyPack.summary.length,
+      quizVersion: studyPack.quizVersion,
     },
     durationMs: elapsed,
   });
@@ -91,11 +105,12 @@ async function generateWithPipeline(
 ): Promise<StudyPack> {
   const orchestrator = getOrchestrator();
 
+  // Step 1: Generate study pack (summary, flashcards, study guide, glossary)
   const response = await withTimeout(
     orchestrator.complete({
       systemPrompt: buildStudyPackSystemPrompt(),
       userPrompt: buildStudyPackUserPrompt(inputText),
-      maxTokens: 4096,
+      maxTokens: 8192,
       label: "study-pack",
     }),
     SERVICE_TIMEOUT_MS,
@@ -105,7 +120,7 @@ async function generateWithPipeline(
   logAIEvent({
     feature: "Study Pack",
     stage: "AI Response",
-    message: "Response received",
+    message: "Study pack response received",
     details: {
       requestId,
       provider: response.provider,
@@ -124,42 +139,13 @@ async function generateWithPipeline(
   }
 
   const rawData = parsed.data as unknown as Record<string, unknown>;
-  const flashcardsRaw = Array.isArray(rawData.flashcards)
-    ? rawData.flashcards.length
-    : 0;
-  const glossaryRaw = Array.isArray(rawData.glossary)
-    ? rawData.glossary.length
-    : 0;
-
-  logAIEvent({
-    feature: "Study Pack",
-    stage: "Parse",
-    message: "Parsed successfully",
-    details: { requestId, flashcardsRaw, glossaryRaw },
-  });
-
   const validated = validateStudyPack(rawData);
-
-  logAIEvent({
-    feature: "Study Pack",
-    stage: "Validate",
-    message: "Validated",
-    details: {
-      requestId,
-      flashcards: validated.flashcards.length,
-      studyGuide: validated.studyGuide.length,
-      glossary: validated.glossary.length,
-      flashcardsLost: flashcardsRaw - validated.flashcards.length,
-      glossaryLost: glossaryRaw - validated.glossary.length,
-    },
-  });
-
   const normalized = normalizeStudyPack(validated);
 
   logAIEvent({
     feature: "Study Pack",
     stage: "Normalize",
-    message: "Normalized",
+    message: "Study pack normalized",
     details: {
       requestId,
       flashcards: normalized.flashcards.length,
@@ -168,16 +154,108 @@ async function generateWithPipeline(
     },
   });
 
+  // Step 2: Generate question bank
+  const questionBank = await generateQuestionBank(
+    inputText,
+    requestId,
+    orchestrator
+  );
+
   return {
     id: crypto.randomUUID(),
     sourceFilename: filename,
     sourceText: inputText,
     summary: normalized.summary,
     flashcards: normalized.flashcards,
-    quiz: [],
+    quiz: questionBank,
     studyGuide: normalized.studyGuide,
     glossary: normalized.glossary,
     generatedAt: new Date().toISOString(),
     status: "completed",
+    quizVersion: CURRENT_QUIZ_VERSION,
   };
+}
+
+async function generateQuestionBank(
+  inputText: string,
+  requestId: string,
+  orchestrator: ReturnType<typeof getOrchestrator>
+): Promise<QuizQuestion[]> {
+  const questionCount = estimateQuestionCount(inputText);
+
+  logAIEvent({
+    feature: "Question Bank",
+    stage: "Start",
+    message: `Generating ${questionCount} questions`,
+    details: {
+      requestId,
+      estimatedCount: questionCount,
+      inputWords: inputText.split(/\s+/).length,
+    },
+  });
+
+  try {
+    const maxTokens = Math.min(2000 + 500 * questionCount, 16384);
+
+    const response = await withTimeout(
+      orchestrator.complete({
+        systemPrompt: buildQuestionBankSystemPrompt(),
+        userPrompt: buildQuestionBankUserPrompt(inputText, questionCount),
+        maxTokens,
+        label: "question-bank",
+      }),
+      QUIZ_BANK_TIMEOUT_MS,
+      "QuestionBankService"
+    );
+
+    logAIEvent({
+      feature: "Question Bank",
+      stage: "AI Response",
+      message: "Response received",
+      details: {
+        requestId,
+        provider: response.provider,
+        responseLength: response.text.length,
+      },
+      durationMs: response.latencyMs,
+    });
+
+    const parsed = parseQuizResponse(response.text);
+    if (!parsed.ok) {
+      logWarning("Question Bank", "Parse failed — returning empty bank", {
+        stage: "Parse",
+        details: { requestId },
+      });
+      return [];
+    }
+
+    const rawCount = parsed.data.quiz.length;
+    const validated = validateQuiz(parsed.data.quiz);
+    const normalized = normalizeQuiz(validated);
+
+    const validatedCount = validated.questions.length;
+    const finalCount = normalized.questions.length;
+
+    logAIEvent({
+      feature: "Question Bank",
+      stage: "Validation",
+      message: `${finalCount} questions accepted`,
+      details: {
+        requestId,
+        aiReturned: rawCount,
+        validated: validatedCount,
+        rejected: rawCount - validatedCount,
+        final: finalCount,
+      },
+    });
+
+    return normalized.questions;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Unknown error";
+    logWarning("Question Bank", "Generation failed — returning empty bank", {
+      stage: "Error",
+      details: { requestId, error: message },
+    });
+    return [];
+  }
 }

@@ -7,7 +7,7 @@ export function GenerationProgress() {
 
   useEffect(() => {
     const startTime = Date.now();
-    const estimatedMs = 15000;
+    const estimatedMs = 60000;
 
     const interval = setInterval(() => {
       const elapsed = Date.now() - startTime;
@@ -21,7 +21,7 @@ export function GenerationProgress() {
 
   return (
     <p className="text-muted-foreground text-center text-sm" role="status">
-      Generating study pack... {progress}%
+      Generating... {progress}%
     </p>
   );
 }
