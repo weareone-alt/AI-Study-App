@@ -56,111 +56,74 @@ function buildCloudPrompt(
 ): { system: string; user: string } {
   return {
     system:
-      "You are a document intelligence system that deeply analyzes study materials. You extract structured knowledge from documents. Respond with ONLY a valid JSON object. Start with { end with }.",
-    user: `You must follow these steps IN ORDER:
+      "You are a document analyzer. Your PRIMARY job is to extract EVERY heading and EVERY term with its definition. Completeness is more important than complexity. Respond with ONLY a valid JSON object. Start with { end with }.",
+    user: `STEP 1 — Read the ENTIRE material. Count every heading and every term that has a definition.
 
-STEP 1 — READ the entire material below carefully. Identify every heading, term, concept, process, person, and relationship.
+STEP 2 — Extract them ALL into the JSON below. Your #1 priority is: DO NOT SKIP ANY HEADING OR DEFINED TERM.
 
-STEP 2 — EXTRACT structured knowledge into the JSON format below. Do NOT skip any topic. Do NOT make up information not in the material.
-
-Return this exact JSON structure:
+STEP 3 — ONLY if the material contains them, also extract: relationships, processes, examples, people, common mistakes. If the material does not contain these, use empty arrays. Do NOT invent data.
 
 {
   "metadata": {
-    "title": "document title or filename",
-    "subject": "main subject area",
+    "title": "${filename.replace(/"/g, "")}",
+    "subject": "main subject",
     "language": "en",
     "pageCount": 0,
     "wordCount": 0
   },
   "headings": [
-    {"text": "heading text", "level": 1, "parentHeading": ""}
+    {"text": "every heading in the document", "level": 1}
   ],
   "terms": [
     {
-      "term": "domain-specific term",
-      "definition": "definition from the material",
-      "importance": "critical",
+      "term": "every term that has a definition",
+      "definition": "the definition FROM the material",
+      "importance": "important",
       "difficulty": "basic",
-      "relatedTerms": ["related term 1"]
+      "relatedTerms": []
     }
   ],
   "concepts": [
     {
-      "name": "concept name",
-      "explanation": "what it means and why it matters",
+      "name": "major idea, model, theory, or framework",
+      "explanation": "explanation from the material",
       "importance": "important",
-      "difficulty": "intermediate",
+      "difficulty": "basic",
       "learningType": "understand",
       "prerequisites": [],
-      "relatedConcepts": ["related concept"],
-      "examples": ["example from material"]
+      "relatedConcepts": [],
+      "examples": []
     }
   ],
-  "relationships": [
-    {
-      "type": "cause_effect",
-      "from": "concept A",
-      "to": "concept B",
-      "description": "how they relate"
-    }
-  ],
-  "processes": [
-    {
-      "name": "process name",
-      "purpose": "what it achieves",
-      "steps": ["step 1", "step 2"],
-      "result": "outcome"
-    }
-  ],
-  "examples": [
-    {
-      "concept": "which concept this illustrates",
-      "example": "the example",
-      "explanation": "why this example matters"
-    }
-  ],
-  "people": [
-    {
-      "name": "person name",
-      "contribution": "what they contributed",
-      "importance": "important"
-    }
-  ],
-  "questions": [
-    {
-      "question": "review question from the material",
-      "answer": "answer if provided",
-      "concept": "related concept"
-    }
-  ],
-  "commonMistakes": [
-    {
-      "concept": "concept name",
-      "mistake": "what students often get wrong",
-      "correction": "the correct understanding"
-    }
-  ]
+  "relationships": [],
+  "processes": [],
+  "examples": [],
+  "people": [],
+  "questions": [],
+  "commonMistakes": []
 }
 
-FIELD VALUES:
-- importance: use "critical", "important", or "supporting"
-- difficulty: use "basic", "intermediate", or "advanced"
-- learningType: use "memorize", "understand", "apply", or "calculate"
-- relationship type: use "cause_effect", "comparison", "classification", or "dependency"
+PRIORITY ORDER (most important first):
+1. HEADINGS — extract every single heading/topic name. If you see 20 headings, return 20.
+2. TERMS — extract every term that has a definition written after it. Use the EXACT definition from the material.
+3. CONCEPTS — extract major ideas, models, theories, frameworks. A concept is bigger than a term — it's a theory, model, or major idea.
+4. PEOPLE — extract named people with what they contributed.
+5. RELATIONSHIPS — only if the material shows clear connections between concepts.
+6. PROCESSES — only if the material describes step-by-step procedures.
+7. EXAMPLES — only if the material gives specific examples.
+8. COMMON MISTAKES — only if the material mentions what students get wrong.
 
-RULES:
-- Extract EVERY heading, term, and concept — do not skip any
-- Use definitions FROM the material — do not invent dictionary definitions
-- For "terms": extract domain-specific vocabulary with their definitions
-- For "concepts": extract major ideas, models, theories, frameworks
-- For "relationships": detect cause/effect, comparisons, classifications between concepts
-- For "processes": extract any step-by-step procedures or workflows
-- For "people": extract any named researchers, authors, historical figures with their contributions
-- For "commonMistakes": identify concepts students commonly confuse or get wrong
-- For "questions": extract any review questions or exercises found in the material
-- Assign importance and difficulty based on how central the concept is to the material
-- If a field has no data, use an empty array []
+FIELD VALUES:
+- importance: "critical", "important", or "supporting"
+- difficulty: "basic", "intermediate", or "advanced"
+- learningType: "memorize", "understand", "apply", or "calculate"
+
+CRITICAL RULES:
+- If the material has 20 headings, you MUST return 20 headings
+- If the material defines 15 terms, you MUST return 15 terms
+- Use definitions FROM the material — never invent definitions
+- Empty array [] for categories not found in the material
+- Do NOT make up relationships, processes, or examples that aren't in the material
 
 FILENAME: ${filename}
 
