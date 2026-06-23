@@ -1,8 +1,5 @@
 import type { DocumentKnowledge } from "./knowledge-types";
-import {
-  buildKnowledgeExtractionPrompt,
-  buildCloudPass2Prompt,
-} from "./knowledge-prompt";
+import { buildKnowledgeExtractionPrompt } from "./knowledge-prompt";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseJSON } from "../parser/json-parser";
 import { withRetry } from "../safety/retry-system";
@@ -432,10 +429,10 @@ export async function extractDocumentKnowledge(
             systemPrompt: prompt.system,
             userPrompt: prompt.user,
             maxTokens: getMaxTokens(),
-            label: "knowledge-pass1",
+            label: "knowledge-extraction",
           }),
           getTimeoutMs(),
-          "KnowledgePass1"
+          "KnowledgeExtraction"
         );
         const parsed = parseJSON(response.text);
         if (!parsed.ok) throw new Error("Parse failed");
@@ -443,42 +440,8 @@ export async function extractDocumentKnowledge(
           parsed.data as Record<string, unknown>
         );
 
-        if (knowledge.terms.length === 0 && knowledge.headings.length === 0) {
+        if (knowledge.terms.length === 0 && knowledge.concepts.length === 0) {
           throw new Error("No knowledge extracted");
-        }
-
-        if (!isLocal()) {
-          logAIEvent({
-            feature: "Knowledge Extraction",
-            stage: "Pass2",
-            message: `Pass 1 done: ${knowledge.headings.length} headings, ${knowledge.terms.length} terms. Starting pass 2.`,
-          });
-
-          const pass2Prompt = buildCloudPass2Prompt(
-            trimmed,
-            knowledge.headings.map((h) => h.text),
-            knowledge.terms.map((t) => t.term)
-          );
-          const pass2Response = await withTimeout(
-            orchestrator.complete({
-              systemPrompt: pass2Prompt.system,
-              userPrompt: pass2Prompt.user,
-              maxTokens: getMaxTokens(),
-              label: "knowledge-pass2",
-            }),
-            getTimeoutMs(),
-            "KnowledgePass2"
-          );
-          const pass2Parsed = parseJSON(pass2Response.text);
-          if (pass2Parsed.ok) {
-            const pass2Data = pass2Parsed.data as Record<string, unknown>;
-            const pass2Knowledge = validateKnowledge(pass2Data);
-            knowledge.concepts = pass2Knowledge.concepts;
-            knowledge.relationships = pass2Knowledge.relationships;
-            knowledge.processes = pass2Knowledge.processes;
-            knowledge.examples = pass2Knowledge.examples;
-            knowledge.commonMistakes = pass2Knowledge.commonMistakes;
-          }
         }
 
         return knowledge;
