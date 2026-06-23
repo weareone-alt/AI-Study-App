@@ -8,11 +8,21 @@ import { logAIEvent, logError } from "@/lib/debug";
 
 const MAX_INPUT_LOCAL = 15_000;
 const MAX_INPUT_CLOUD = 100_000;
-const TIMEOUT_MS = 180000;
+
+function isLocal(): boolean {
+  return (process.env.AI_PROVIDER ?? "ollama") === "ollama";
+}
 
 function getMaxInput(): number {
-  const provider = process.env.AI_PROVIDER ?? "ollama";
-  return provider === "ollama" ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
+  return isLocal() ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
+}
+
+function getTimeoutMs(): number {
+  return isLocal() ? 90000 : 180000;
+}
+
+function getMaxTokens(): number {
+  return isLocal() ? 2048 : 4096;
 }
 
 function emptyKnowledge(): DocumentKnowledge {
@@ -378,10 +388,10 @@ async function extractChunk(
     orchestrator.complete({
       systemPrompt: prompt.system,
       userPrompt: prompt.user,
-      maxTokens: 4096,
+      maxTokens: getMaxTokens(),
       label: `knowledge-chunk-${chunkIndex + 1}/${totalChunks}`,
     }),
-    TIMEOUT_MS,
+    getTimeoutMs(),
     `KnowledgeChunk${chunkIndex + 1}`
   );
   const parsed = parseJSON(response.text);
@@ -418,10 +428,10 @@ export async function extractDocumentKnowledge(
           orchestrator.complete({
             systemPrompt: prompt.system,
             userPrompt: prompt.user,
-            maxTokens: 4096,
+            maxTokens: getMaxTokens(),
             label: "knowledge-extraction",
           }),
-          TIMEOUT_MS,
+          getTimeoutMs(),
           "KnowledgeExtraction"
         );
         const parsed = parseJSON(response.text);

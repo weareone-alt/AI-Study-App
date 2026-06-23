@@ -1,3 +1,7 @@
+function isLocalProvider(): boolean {
+  return (process.env.AI_PROVIDER ?? "ollama") === "ollama";
+}
+
 export function buildKnowledgeExtractionPrompt(
   text: string,
   filename: string
@@ -5,8 +9,54 @@ export function buildKnowledgeExtractionPrompt(
   system: string;
   user: string;
 } {
+  if (isLocalProvider()) {
+    return buildLocalPrompt(text);
+  }
+  return buildCloudPrompt(text, filename);
+}
+
+function buildLocalPrompt(text: string): { system: string; user: string } {
   return {
-    system: `You are a document intelligence system that deeply analyzes study materials. You extract structured knowledge from documents. Respond with ONLY a valid JSON object. Start with { end with }.`,
+    system:
+      "You extract key information from study materials. Respond with ONLY valid JSON. Start with { end with }.",
+    user: `Read the material below. Extract ALL headings, terms with definitions, and main concepts.
+
+Return:
+{
+  "metadata": {"title": "document title", "subject": "subject area", "language": "en", "pageCount": 0, "wordCount": 0},
+  "headings": [{"text": "heading name", "level": 1}],
+  "terms": [{"term": "term name", "definition": "definition from material", "importance": "important", "difficulty": "basic", "relatedTerms": []}],
+  "concepts": [{"name": "concept", "explanation": "explanation", "importance": "important", "difficulty": "basic", "learningType": "understand", "prerequisites": [], "relatedConcepts": [], "examples": []}],
+  "relationships": [],
+  "processes": [],
+  "examples": [],
+  "people": [{"name": "person", "contribution": "what they did", "importance": "important"}],
+  "questions": [],
+  "commonMistakes": []
+}
+
+RULES:
+- Extract EVERY heading and topic — do not skip any
+- Extract EVERY term that has a definition in the material
+- Extract named people with their contributions
+- For concepts: extract major ideas, models, theories
+- Use definitions FROM the material
+- If no data for a field, use empty array []
+
+MATERIAL:
+${text}
+
+JSON only:`,
+  };
+}
+
+function buildCloudPrompt(
+  text: string,
+  filename: string
+): { system: string; user: string } {
+  return {
+    system:
+      "You are a document intelligence system that deeply analyzes study materials. You extract structured knowledge from documents. Respond with ONLY a valid JSON object. Start with { end with }.",
     user: `You must follow these steps IN ORDER:
 
 STEP 1 — READ the entire material below carefully. Identify every heading, term, concept, process, person, and relationship.
@@ -102,8 +152,8 @@ FIELD VALUES:
 RULES:
 - Extract EVERY heading, term, and concept — do not skip any
 - Use definitions FROM the material — do not invent dictionary definitions
-- For "terms": extract domain-specific vocabulary with their definitions (used for Glossary)
-- For "concepts": extract major ideas, models, theories, frameworks (used for Study Guide)
+- For "terms": extract domain-specific vocabulary with their definitions
+- For "concepts": extract major ideas, models, theories, frameworks
 - For "relationships": detect cause/effect, comparisons, classifications between concepts
 - For "processes": extract any step-by-step procedures or workflows
 - For "people": extract any named researchers, authors, historical figures with their contributions
