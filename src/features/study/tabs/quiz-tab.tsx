@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import { cn } from "@/lib/utils";
 import type { QuizConfig, QuizMode, QuizQuestion } from "@/lib/ai/ai-types";
+import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import {
   getQuizConfig,
   saveQuizConfig,
@@ -20,6 +21,7 @@ import { QuizSetup } from "./quiz-setup";
 
 interface QuizTabProps {
   sourceText: string;
+  knowledge?: DocumentKnowledge;
 }
 
 interface QuizAnswer {
@@ -38,7 +40,24 @@ interface QuizSession {
 
 type Phase = "setup" | "generating" | "answering" | "answered" | "results";
 
-export function QuizTab({ sourceText }: QuizTabProps) {
+function buildQuizContext(
+  sourceText: string,
+  knowledge?: DocumentKnowledge
+): string {
+  if (!knowledge || knowledge.concepts.length === 0) return sourceText;
+
+  const conceptList = knowledge.concepts
+    .map((c) => `- ${c.name}: ${c.explanation}`)
+    .join("\n");
+  const termList = knowledge.terms
+    .slice(0, 20)
+    .map((t) => `- ${t.term}: ${t.definition}`)
+    .join("\n");
+
+  return `${sourceText}\n\n---\nKEY CONCEPTS (use these for questions):\n${conceptList}\n\nKEY TERMS:\n${termList}`;
+}
+
+export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
   const mounted = useMounted();
   const [configLoaded, setConfigLoaded] = useState(false);
   const [savedConfig, setSavedConfig] = useState<QuizConfig | null>(null);
@@ -72,7 +91,8 @@ export function QuizTab({ sourceText }: QuizTabProps) {
         },
       });
 
-      const result = await generateQuizAction(sourceText, config);
+      const quizText = buildQuizContext(sourceText, knowledge);
+      const result = await generateQuizAction(quizText, config);
 
       if (result.success && result.questions && result.questions.length > 0) {
         setSession({
@@ -90,7 +110,7 @@ export function QuizTab({ sourceText }: QuizTabProps) {
         setPhase("setup");
       }
     },
-    [sourceText]
+    [sourceText, knowledge]
   );
 
   const submitAnswer = useCallback(

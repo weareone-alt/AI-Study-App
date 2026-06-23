@@ -1,28 +1,41 @@
 "use client";
 
 import { Search, Sparkles } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import type { GlossaryTerm } from "@/lib/ai/ai-types";
+import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import { generateGlossaryAction } from "@/app/(app)/study/section-actions";
 
 interface GlossaryTabProps {
   terms: GlossaryTerm[];
   sourceText: string;
+  knowledge?: DocumentKnowledge;
   onGenerated: (terms: GlossaryTerm[]) => void;
 }
 
 export function GlossaryTab({
   terms,
   sourceText,
+  knowledge,
   onGenerated,
 }: GlossaryTabProps) {
   const [filter, setFilter] = useState("");
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    if (terms.length === 0 && knowledge && knowledge.terms.length > 0) {
+      const mapped: GlossaryTerm[] = knowledge.terms.map((t) => ({
+        term: t.term,
+        definition: t.definition,
+      }));
+      onGenerated(mapped);
+    }
+  }, [terms.length, knowledge, onGenerated]);
 
   const generate = useCallback(async () => {
     setGenerating(true);
@@ -108,7 +121,7 @@ export function GlossaryTab({
       <div className="flex justify-end">
         <Button variant="outline" size="sm" onClick={generate}>
           <Sparkles className="size-4" />
-          Regenerate
+          Regenerate with AI
         </Button>
       </div>
     </div>

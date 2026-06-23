@@ -130,6 +130,7 @@ export function StudyPackViewer({ packId }: { packId: string }) {
             <SummaryTab
               summary={pack.summary}
               sourceText={pack.sourceText ?? ""}
+              knowledge={pack.knowledge}
               onGenerated={onSummaryGenerated}
             />
           )}
@@ -137,6 +138,7 @@ export function StudyPackViewer({ packId }: { packId: string }) {
             <StudyGuideTab
               sections={pack.studyGuide}
               sourceText={pack.sourceText ?? ""}
+              knowledge={pack.knowledge}
               onGenerated={onGuideGenerated}
             />
           )}
@@ -144,6 +146,7 @@ export function StudyPackViewer({ packId }: { packId: string }) {
             <GlossaryTab
               terms={pack.glossary}
               sourceText={pack.sourceText ?? ""}
+              knowledge={pack.knowledge}
               onGenerated={onGlossaryGenerated}
             />
           )}

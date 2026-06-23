@@ -135,6 +135,7 @@ export function StudyView() {
                 <SummaryTab
                   summary={pack.summary}
                   sourceText={pack.sourceText ?? ""}
+                  knowledge={pack.knowledge}
                   onGenerated={onSummaryGenerated}
                 />
               )}
@@ -142,6 +143,7 @@ export function StudyView() {
                 <StudyGuideTab
                   sections={pack.studyGuide}
                   sourceText={pack.sourceText ?? ""}
+                  knowledge={pack.knowledge}
                   onGenerated={onGuideGenerated}
                 />
               )}
@@ -149,6 +151,7 @@ export function StudyView() {
                 <GlossaryTab
                   terms={pack.glossary}
                   sourceText={pack.sourceText ?? ""}
+                  knowledge={pack.knowledge}
                   onGenerated={onGlossaryGenerated}
                 />
               )}

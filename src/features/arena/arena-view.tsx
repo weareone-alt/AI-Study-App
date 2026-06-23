@@ -98,7 +98,10 @@ export function ArenaView() {
           <div id={`panel-${activeTab}`} role="tabpanel" aria-label={activeTab}>
             <ErrorBoundary feature={`Arena:${activeTab}`} fallbackHome="/arena">
               {activeTab === "quiz" && (
-                <QuizTab sourceText={pack.sourceText ?? ""} />
+                <QuizTab
+                  sourceText={pack.sourceText ?? ""}
+                  knowledge={pack.knowledge}
+                />
               )}
               {activeTab === "flashcards" && (
                 <FlashcardTab flashcards={pack.flashcards} />
