@@ -1,6 +1,13 @@
 "use client";
 
-import { BookOpen, Home, Library, Settings, Swords, Upload } from "lucide-react";
+import {
+  BookOpen,
+  Home,
+  Library,
+  Settings,
+  Swords,
+  Upload,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 

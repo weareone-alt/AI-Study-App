@@ -129,15 +129,8 @@ export function StudyView() {
             ))}
           </div>
 
-          <div
-            id={`panel-${activeTab}`}
-            role="tabpanel"
-            aria-label={activeTab}
-          >
-            <ErrorBoundary
-              feature={`Study:${activeTab}`}
-              fallbackHome="/study"
-            >
+          <div id={`panel-${activeTab}`} role="tabpanel" aria-label={activeTab}>
+            <ErrorBoundary feature={`Study:${activeTab}`} fallbackHome="/study">
               {activeTab === "summary" && (
                 <SummaryTab
                   summary={pack.summary}

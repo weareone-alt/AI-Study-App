@@ -63,7 +63,12 @@ MULTIPLE CHOICE RULES:
 - Do NOT put the explanation as the correctAnswer`;
   }
 
-  return `Generate a quiz with EXACTLY ${config.questionCount} questions.
+  return `You must follow these two steps IN ORDER:
+
+STEP 1 — SCAN: Read the ENTIRE material below. Mentally list every heading, topic, concept, and defined term. Count how many distinct topics exist.
+
+STEP 2 — GENERATE: Create EXACTLY ${config.questionCount} questions spread across ALL the topics you found in Step 1. Each question should cover a DIFFERENT topic.
+
 Difficulty: ${config.difficulty} (${diffLabel}).
 ${typeConstraint}
 
@@ -78,16 +83,11 @@ ${examples}
 ]}
 ${mcRules}
 
-IMPORTANT — COVERAGE:
-- Read the ENTIRE material below
-- Spread questions across ALL major topics — do NOT focus on just one section
-- Each question should be about a DIFFERENT concept or topic from the material
-- Use specific facts, definitions, names, and details from the material
-- Do NOT ask generic questions — questions must be answerable ONLY from this specific material
-
 RULES:
 - Generate EXACTLY ${config.questionCount} questions, no more, no less
 - Every question needs: type, question, correctAnswer, explanation
+- Each question about a DIFFERENT concept — do NOT cluster questions from one section
+- Use specific facts, definitions, names from the material — no generic questions
 - correctAnswer must exactly match one of the option strings — never return indexes or letters
 - For true_false: options must be ["True", "False"], correctAnswer must be "True" or "False"
 - For short_answer/fill_in_blank/essay: do NOT include options

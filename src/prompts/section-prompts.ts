@@ -4,17 +4,19 @@ export function buildSummaryPrompt(text: string): {
 } {
   return {
     system:
-      "You are a study assistant that creates comprehensive summaries. You must cover ALL topics in the material, not just one. Respond with ONLY a valid JSON object. Start with { end with }.",
-    user: `Read the ENTIRE material below carefully. Write a comprehensive summary that covers EVERY major topic and concept mentioned.
+      "You are a study assistant. Respond with ONLY a valid JSON object. Start with { end with }.",
+    user: `You must follow these two steps IN ORDER:
 
-INSTRUCTIONS:
-- First, identify ALL the distinct topics/headings/sections in the material
-- Write 3-6 paragraphs that cover ALL of them — do not focus on just one topic
-- Each paragraph should cover a different major theme or section from the material
-- Include specific details, definitions, names, and facts from the material
-- If the material covers 10 topics, your summary must mention all 10
+STEP 1 — SCAN: Read the ENTIRE material below. Mentally list every heading, topic, and concept you find. Do not skip any section.
+
+STEP 2 — WRITE: Write a comprehensive summary that covers EVERY topic you found in Step 1.
+
+RULES:
+- Write 3-6 paragraphs, each covering different topics from the material
+- Include specific definitions, names, facts, and details — not generic statements
+- If the material has 10 topics, your summary must mention all 10
+- Do NOT focus on just one topic or section
 - Do NOT make up information not in the material
-- Do NOT write a generic overview — be specific to THIS material
 
 Return: {"summary": "your comprehensive multi-paragraph summary here"}
 
@@ -35,7 +37,11 @@ export function buildFlashcardsPrompt(text: string): {
   return {
     system:
       "You are an expert teacher creating flashcards. Respond with ONLY a valid JSON object. Start with { end with }.",
-    user: `Create ${count} high-quality flashcards from this material.
+    user: `You must follow these two steps IN ORDER:
+
+STEP 1 — SCAN: Read the ENTIRE material below. Mentally list every heading, topic, concept, and defined term you find.
+
+STEP 2 — CREATE: Create ${count} flashcards that cover ALL the topics you found in Step 1. Spread them across every section of the material.
 
 Return: {"flashcards": [flashcard objects]}
 
@@ -44,22 +50,16 @@ Each flashcard:
   "term": "A question testing understanding (not just a word)",
   "definition": "Clear, complete answer in student-friendly language",
   "category": "topic area",
-  "difficulty": "basic" or "intermediate" or "advanced",
-  "example": "concrete example if helpful",
-  "commonMistake": "what students often get wrong"
+  "difficulty": "basic" or "intermediate" or "advanced"
 }
 
-Required: term, definition. Optional: category, difficulty, example, commonMistake.
+Required: term, definition. Optional: category, difficulty.
 
 RULES:
-- Read the ENTIRE material and create flashcards covering ALL major topics
+- Cover ALL major topics — do not cluster questions from just one section
 - Questions that test understanding, NOT vocabulary copying
 - Cover definitions, processes, comparisons, cause-and-effect
 - No duplicates, no trivial facts
-- Quality over quantity
-
-Example:
-{"flashcards":[{"term":"What is the function of mitochondria?","definition":"Mitochondria produce ATP through cellular respiration, providing energy for cells.","category":"Cell Biology","difficulty":"basic","example":"Muscle cells have many mitochondria.","commonMistake":"Students confuse mitochondria with ribosomes."}]}
 
 MATERIAL:
 ${text}
@@ -74,20 +74,23 @@ export function buildStudyGuidePrompt(text: string): {
 } {
   return {
     system:
-      "You are a study assistant creating study guides. You must organize content based on the ACTUAL topics in the material, not make up your own topics. Respond with ONLY a valid JSON object. Start with { end with }.",
-    user: `Create a study guide from this material. Return: {"studyGuide": [section objects]}
+      "You are a study assistant creating study guides. Respond with ONLY a valid JSON object. Start with { end with }.",
+    user: `You must follow these two steps IN ORDER:
 
-Each section: {"title": "topic title", "content": "detailed study content covering key points"}
+STEP 1 — SCAN: Read the ENTIRE material below. List every heading, topic, and section you find. Count them.
 
-INSTRUCTIONS:
-- Read the ENTIRE material first
-- Identify ALL the major topics, headings, and sections in the material
-- Create a study guide section for EACH major topic — use the actual topic names from the material as titles
-- Each section's content should include the specific definitions, facts, and details from the material
-- Do NOT invent generic topics like "Introduction" or "Conclusion" — use the actual subject headings
-- Do NOT summarize the whole material into one section — break it into distinct topics
-- If the material has 8 topics, create at least 6-8 sections
+STEP 2 — CREATE: Create a study guide section for EACH topic you found in Step 1. Use the actual topic names from the material as section titles.
+
+Return: {"studyGuide": [section objects]}
+
+Each section: {"title": "topic title from the material", "content": "detailed study content with specific facts and definitions from the material"}
+
+RULES:
+- Use the ACTUAL headings from the material as titles — do NOT invent topics like "Introduction" or "Conclusion"
+- Create one section per major topic — if you found 8 topics, create 8 sections
+- Each section must include the specific details, definitions, and facts from that topic
 - Content should be detailed enough to study from without the original material
+- Do NOT merge multiple topics into one section
 
 MATERIAL:
 ${text}
@@ -102,20 +105,24 @@ export function buildGlossaryPrompt(text: string): {
 } {
   return {
     system:
-      "You are a study assistant creating glossaries. Extract domain-specific terms and their definitions FROM the material. Do NOT generate generic dictionary definitions. Respond with ONLY a valid JSON object. Start with { end with }.",
-    user: `Create a glossary of key terms from this material. Return: {"glossary": [term objects]}
+      "You are a study assistant creating glossaries. Respond with ONLY a valid JSON object. Start with { end with }.",
+    user: `You must follow these two steps IN ORDER:
 
-Each term: {"term": "key term or concept", "definition": "the definition as given or explained in the material"}
+STEP 1 — SCAN: Read the ENTIRE material below. List EVERY heading, defined term, named concept, model, framework, and role you find. Do not skip any. Count them all.
 
-INSTRUCTIONS:
-- Extract terms that are SPECIFIC to the subject matter (e.g., "Public Health", "Clinical Model", "Social Determinants of Health")
-- Do NOT extract generic words like "capable", "functioning", "mental", "physical", "state"
-- Use the ACTUAL definitions provided in the material — do not make up dictionary definitions
-- If the material defines a term, use that exact definition
-- Include named concepts, models, frameworks, roles, and technical terms
-- Include names of theories, laws, or named frameworks mentioned
-- Generate 10-25 key terms sorted alphabetically
-- Every term should be something a student would need to know for an exam on this material
+STEP 2 — DEFINE: For EACH term you found in Step 1, write its definition using the explanation given in the material. If no definition is provided, write a brief accurate definition based on context.
+
+Return: {"glossary": [term objects]}
+
+Each term: {"term": "key term or concept", "definition": "the definition from the material"}
+
+RULES:
+- Include EVERY heading and defined term — do not skip any
+- Do NOT extract generic words like "capable", "functioning", "mental", "physical"
+- DO extract domain terms like "Public Health", "Clinical Model", "Social Determinants of Health", "Eudaimonistic Model"
+- Use the ACTUAL definitions from the material — do not make up dictionary definitions
+- No minimum, no maximum — include as many as the material contains
+- Sort alphabetically
 
 MATERIAL:
 ${text}
