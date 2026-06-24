@@ -110,12 +110,23 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
 
   if (packs.length === 0) {
     return (
-      <EmptyState
-        icon={BookOpen}
-        title="No study materials available"
-        description="Upload your notes first to get started."
-        action={{ label: "Upload Materials", href: "/upload" }}
-      />
+      <div className="flex flex-col items-center gap-4">
+        <EmptyState
+          icon={BookOpen}
+          title="No study materials available"
+          description="Upload your notes first to get started."
+          action={{ label: "Upload Materials", href: "/upload" }}
+        />
+        <Button variant="outline" size="sm" onClick={importPack}>
+          <Upload className="size-4" />
+          Import Study Pack
+        </Button>
+        {importError && (
+          <p className="text-destructive text-center text-sm" role="alert">
+            {importError}
+          </p>
+        )}
+      </div>
     );
   }
 

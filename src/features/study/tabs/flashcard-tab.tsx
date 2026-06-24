@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, RotateCcw, Shuffle, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { GenerationProgress } from "@/components/generation-progress";
@@ -63,6 +63,7 @@ export function FlashcardTab({
       setIndex(0);
       setFlipped(false);
       setShowDetails(false);
+      setDifficultyFilter("all");
     } else {
       setError(result.error ?? "Failed to generate flashcards.");
     }
@@ -70,25 +71,32 @@ export function FlashcardTab({
     setGenerating(false);
   }, [sourceText, knowledge, onGenerated]);
 
-  const deckRef = useRef(deck);
-  deckRef.current = deck;
+  const activeDeck = useMemo(
+    () => difficultyFilter === "all" ? deck : deck.filter((c) => c.difficulty === difficultyFilter),
+    [deck, difficultyFilter]
+  );
 
-  const card = deck[index];
-  const total = deck.length;
+  const activeDeckRef = useRef(activeDeck);
+  activeDeckRef.current = activeDeck;
+
+  const activeCard = activeDeck[index];
+  const activeTotal = activeDeck.length;
 
   const flip = useCallback(() => setFlipped((f) => !f), []);
 
   const prev = useCallback(() => {
     setFlipped(false);
     setShowDetails(false);
-    const len = deckRef.current.length;
+    const len = activeDeckRef.current.length;
+    if (len === 0) return;
     setIndex((i) => (i > 0 ? i - 1 : len - 1));
   }, []);
 
   const next = useCallback(() => {
     setFlipped(false);
     setShowDetails(false);
-    const len = deckRef.current.length;
+    const len = activeDeckRef.current.length;
+    if (len === 0) return;
     setIndex((i) => (i < len - 1 ? i + 1 : 0));
   }, []);
 
@@ -104,6 +112,7 @@ export function FlashcardTab({
     setIndex(0);
     setFlipped(false);
     setShowDetails(false);
+    setDifficultyFilter("all");
   }, [originalDeck]);
 
   useEffect(() => {
@@ -129,7 +138,7 @@ export function FlashcardTab({
     );
   }
 
-  const populateFromKnowledge = useCallback(() => {
+  const populateFromKnowledge = () => {
     if (!knowledge || knowledge.terms.length === 0) return;
     const cards: Flashcard[] = knowledge.terms.map((t) => ({
       term: t.term,
@@ -143,16 +152,10 @@ export function FlashcardTab({
     setIndex(0);
     setFlipped(false);
     setShowDetails(false);
-  }, [knowledge, onGenerated]);
+    setDifficultyFilter("all");
+  };
 
-  const activeDeck = difficultyFilter === "all"
-    ? deck
-    : deck.filter((c) => c.difficulty === difficultyFilter);
-
-  const activeCard = activeDeck[index];
-  const activeTotal = activeDeck.length;
-
-  if (total === 0 || !card) {
+  if (deck.length === 0) {
     const hasKnowledgeTerms = knowledge && knowledge.terms.length > 0;
     return (
       <div className="flex flex-col items-center gap-4 py-16">
@@ -204,6 +207,7 @@ export function FlashcardTab({
               setDifficultyFilter(e.target.value);
               setIndex(0);
               setFlipped(false);
+              setShowDetails(false);
             }}
             className="border-input bg-background text-muted-foreground h-7 rounded-md border px-2 text-xs"
             aria-label="Filter by difficulty"
@@ -216,64 +220,66 @@ export function FlashcardTab({
         )}
       </div>
 
-      <div className="w-full max-w-lg" style={{ perspective: "1000px" }}>
-        <button
-          onClick={flip}
-          aria-label={flipped ? "Show term" : "Show definition"}
-          className="relative h-64 w-full cursor-pointer focus:outline-none"
-          style={{
-            transformStyle: "preserve-3d",
-            transition: "transform 0.5s",
-            transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-          }}
-        >
-          <div
-            className="border-border bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
-            style={{ backfaceVisibility: "hidden" }}
-          >
-            <p className="text-center text-xl font-semibold">{activeCard?.term}</p>
+      {activeTotal === 0 && difficultyFilter !== "all" ? (
+        <p className="text-muted-foreground py-8 text-sm">No cards match this difficulty.</p>
+      ) : activeCard ? (
+        <>
+          <div className="w-full max-w-lg" style={{ perspective: "1000px" }}>
+            <button
+              onClick={flip}
+              aria-label={flipped ? "Show term" : "Show definition"}
+              className="relative h-64 w-full cursor-pointer focus:outline-none"
+              style={{
+                transformStyle: "preserve-3d",
+                transition: "transform 0.5s",
+                transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+              }}
+            >
+              <div
+                className="border-border bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
+                style={{ backfaceVisibility: "hidden" }}
+              >
+                <p className="text-center text-xl font-semibold">{activeCard.term}</p>
+              </div>
+              <div
+                className="border-primary/30 bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
+                style={{
+                  backfaceVisibility: "hidden",
+                  transform: "rotateY(180deg)",
+                }}
+              >
+                <p className="text-center text-base">{activeCard.definition}</p>
+              </div>
+            </button>
           </div>
-          <div
-            className="border-primary/30 bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
-            style={{
-              backfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
-            }}
-          >
-            <p className="text-center text-base">{activeCard?.definition}</p>
-          </div>
-        </button>
-      </div>
 
-      {(activeCard?.example || activeCard?.commonMistake) && (
-        <button
-          onClick={() => setShowDetails(!showDetails)}
-          className="text-muted-foreground text-xs hover:text-foreground transition-colors"
-        >
-          {showDetails ? "Hide details" : "Show example / common mistake"}
-        </button>
-      )}
+          {(activeCard.example || activeCard.commonMistake) && (
+            <button
+              onClick={() => setShowDetails(!showDetails)}
+              className="text-muted-foreground text-xs hover:text-foreground transition-colors"
+            >
+              {showDetails ? "Hide details" : "Show example / common mistake"}
+            </button>
+          )}
 
-      {showDetails && activeCard && (
-        <div className="w-full max-w-lg flex flex-col gap-2 rounded-lg border p-4 text-sm">
-          {activeCard.example && (
-            <div>
-              <p className="text-xs font-medium">Example</p>
-              <p className="text-muted-foreground text-xs">{activeCard.example}</p>
+          {showDetails && (
+            <div className="w-full max-w-lg flex flex-col gap-2 rounded-lg border p-4 text-sm">
+              {activeCard.example && (
+                <div>
+                  <p className="text-xs font-medium">Example</p>
+                  <p className="text-muted-foreground text-xs">{activeCard.example}</p>
+                </div>
+              )}
+              {activeCard.commonMistake && (
+                <div>
+                  <p className="text-xs font-medium text-red-600 dark:text-red-400">Common Mistake</p>
+                  <p className="text-muted-foreground text-xs">{activeCard.commonMistake}</p>
+                </div>
+              )}
             </div>
           )}
-          {activeCard.commonMistake && (
-            <div>
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">Common Mistake</p>
-              <p className="text-muted-foreground text-xs">{activeCard.commonMistake}</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTotal === 0 && difficultyFilter !== "all" && (
-        <p className="text-muted-foreground text-sm">No cards match this difficulty.</p>
-      )}
+        </>
+      ) : null}
 
       <p className="text-muted-foreground text-xs">
         Click card or press Space to flip · Arrow keys to navigate
@@ -292,36 +298,16 @@ export function FlashcardTab({
       </div>
 
       <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={prev}
-          aria-label="Previous card"
-        >
+        <Button variant="outline" size="icon" onClick={prev} aria-label="Previous card">
           <ArrowLeft className="size-4" />
         </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={shuffle}
-          aria-label="Shuffle cards"
-        >
+        <Button variant="outline" size="icon" onClick={shuffle} aria-label="Shuffle cards">
           <Shuffle className="size-4" />
         </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={restart}
-          aria-label="Restart deck"
-        >
+        <Button variant="outline" size="icon" onClick={restart} aria-label="Restart deck">
           <RotateCcw className="size-4" />
         </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={next}
-          aria-label="Next card"
-        >
+        <Button variant="outline" size="icon" onClick={next} aria-label="Next card">
           <ArrowRight className="size-4" />
         </Button>
       </div>
