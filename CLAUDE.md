@@ -183,6 +183,68 @@ Provide:
 
 ---
 
+## AI Hallucination Prevention
+
+AI-generated content must be validated. Never trust raw AI output.
+
+```
+Source Material → AI Generation → Validation → Final Result
+```
+
+Validation must check:
+- Is information supported by the source material?
+- Did AI invent information not in the document?
+- Is the answer factually correct?
+
+---
+
+## AI Provider Reliability
+
+Do not depend on one provider. Support failure handling:
+
+```
+Try primary provider → Failure → Retry → Fallback error message
+```
+
+Handle: rate limits, unavailable models, timeouts, API errors.
+
+---
+
+## Dependency Safety
+
+Before adding dependencies, check:
+- Is it necessary?
+- Is it actively maintained?
+- Does it introduce security risks?
+- Does existing code already solve this?
+
+Avoid unnecessary packages.
+
+---
+
+## Git Safety
+
+Before major changes (architecture, provider, large refactors), create a commit:
+```
+git commit -m "checkpoint before [change description]"
+```
+
+Never make large experiments without a recovery point.
+
+---
+
+## Documentation Separation
+
+- `CLAUDE.md` = rules for AI coding assistants (this file)
+- `docs/ai/` = project execution docs (max ~8 files)
+- `docs/recovery.md` = setup and recovery guide
+- Obsidian vault (external) = developer knowledge, decisions, experiments
+
+Never put personal notes, experiments, or journals in the repo.
+Never put source code or configs in Obsidian.
+
+---
+
 ## Device Requirements
 
 Must work on: Windows, Mac, iPhone, iPad, Android phones, tablets.
@@ -200,6 +262,7 @@ Read these before major work:
 4. Milestones — `docs/ai/milestones.md`
 5. Protocol — `docs/ai/milestone-protocol.md`
 6. Audit — `docs/ai/audit-report.md`
+7. Recovery — `docs/recovery.md`
 
 ---
 
