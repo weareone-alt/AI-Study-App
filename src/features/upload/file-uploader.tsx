@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { saveStudyPack } from "@/lib/storage/study-pack-storage";
 import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
 import {
-  processFileAction,
+  processTextAction,
   extractKnowledgeAction,
 } from "@/app/(app)/upload/actions";
 import { GenerationProgress } from "@/components/generation-progress";
@@ -24,6 +24,32 @@ function canProcess(file: UploadedFile): boolean {
   const ext = "." + (file.file.name.split(".").pop()?.toLowerCase() ?? "");
   const supported = SUPPORTED_PROCESSING_TYPES as readonly string[];
   return file.status === "ready" && supported.includes(ext);
+}
+
+function getExtension(filename: string): string {
+  return "." + (filename.split(".").pop()?.toLowerCase() ?? "");
+}
+
+async function extractTextFromFile(file: File): Promise<string> {
+  const ext = getExtension(file.name);
+
+  if (ext === ".pdf") {
+    const { extractPdfTextClient } = await import("@/lib/extract-pdf-client");
+    return extractPdfTextClient(file);
+  }
+
+  if (ext === ".txt" || ext === ".md") {
+    return file.text();
+  }
+
+  if (ext === ".docx") {
+    const buffer = await file.arrayBuffer();
+    const mammoth = await import("mammoth");
+    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+    return result.value;
+  }
+
+  throw new Error(`Unsupported file type: ${ext}`);
 }
 
 type UploadPhase = "idle" | "processing" | "analyzing" | "done" | "error";
@@ -81,34 +107,51 @@ export function FileUploader() {
       let firstName = "";
 
       for (const uploadedFile of toProcess) {
-        const formData = new FormData();
-        formData.append("file", uploadedFile.file);
-        const result = await processFileAction(formData);
+        try {
+          const rawText = await extractTextFromFile(uploadedFile.file);
 
-        if (result.success && result.document) {
-          extractedTexts.push(result.document.text);
-          if (!firstName) firstName = uploadedFile.file.name;
-        }
+          if (!rawText.trim()) {
+            throw new Error(
+              "No text could be extracted. The file may be a scanned document or image-only PDF."
+            );
+          }
 
-        setFiles((prev) =>
-          prev.map((f) => {
-            if (f.id !== uploadedFile.id) return f;
-            if (result.success && result.document) {
+          const result = await processTextAction(rawText, uploadedFile.file.name, uploadedFile.file.size);
+
+          if (result.success && result.document) {
+            extractedTexts.push(result.document.text);
+            if (!firstName) firstName = uploadedFile.file.name;
+          }
+
+          setFiles((prev) =>
+            prev.map((f) => {
+              if (f.id !== uploadedFile.id) return f;
+              if (result.success && result.document) {
+                return {
+                  ...f,
+                  status: "completed" as const,
+                  extractedText: result.document.text,
+                  wordCount: result.document.wordCount,
+                  chunkCount: result.document.chunks.length,
+                };
+              }
               return {
                 ...f,
-                status: "completed" as const,
-                extractedText: result.document.text,
-                wordCount: result.document.wordCount,
-                chunkCount: result.document.chunks.length,
+                status: "error" as const,
+                error: result.error ?? "Processing failed.",
               };
-            }
-            return {
-              ...f,
-              status: "error" as const,
-              error: result.error ?? "Processing failed.",
-            };
-          })
-        );
+            })
+          );
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "Processing failed.";
+          setFiles((prev) =>
+            prev.map((f) =>
+              f.id === uploadedFile.id
+                ? { ...f, status: "error" as const, error: message }
+                : f
+            )
+          );
+        }
       }
 
       if (extractedTexts.length === 0) {
@@ -233,7 +276,7 @@ export function FileUploader() {
               : "Drag and drop your files here"}
           </p>
           <p className="text-muted-foreground text-xs">
-            PDF, Word, TXT, or Markdown — up to 4.5 MB
+            PDF, Word, TXT, or Markdown — up to 50 MB
           </p>
         </div>
         <Button

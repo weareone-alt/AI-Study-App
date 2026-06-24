@@ -12,7 +12,7 @@ export function validateFile(file: File): string | null {
     (file.type === "" && extensionValid);
 
   if (!extensionValid || !mimeValid) {
-    return `Unsupported file type. Accepted: PDF, Word, PowerPoint, TXT, MD, PNG, JPG, WEBP.`;
+    return `Unsupported file type. Accepted: PDF, Word (.docx), TXT, Markdown.`;
   }
 
   if (file.size > MAX_FILE_SIZE) {

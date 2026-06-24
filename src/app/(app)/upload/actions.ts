@@ -1,11 +1,9 @@
 "use server";
 
-import { processDocument } from "@/lib/document-processor";
 import type { ProcessedDocument } from "@/lib/document-types";
-import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
-import { MAX_FILE_SIZE } from "@/features/upload/types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import { extractDocumentKnowledge } from "@/lib/ai/knowledge/knowledge-extractor";
+import { chunkText } from "@/lib/chunk-text";
 
 interface ProcessResult {
   success: boolean;
@@ -13,35 +11,57 @@ interface ProcessResult {
   error?: string;
 }
 
-export async function processFileAction(
-  formData: FormData
+function cleanText(raw: string): string {
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]+/g, " ")
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n")
+    .trim();
+}
+
+function countWords(text: string): number {
+  if (!text.trim()) return 0;
+  return text.split(/\s+/).length;
+}
+
+export async function processTextAction(
+  rawText: string,
+  filename: string,
+  fileSize: number
 ): Promise<ProcessResult> {
-  const file = formData.get("file");
-
-  if (!(file instanceof File)) {
-    return { success: false, error: "No file provided." };
-  }
-
-  if (file.size === 0) {
-    return { success: false, error: "File is empty." };
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    return { success: false, error: "File exceeds the maximum size limit." };
-  }
-
-  const extension = "." + (file.name.split(".").pop()?.toLowerCase() ?? "");
-  const supported = SUPPORTED_PROCESSING_TYPES as readonly string[];
-
-  if (!supported.includes(extension)) {
-    return {
-      success: false,
-      error: `File type ${extension} is not supported for processing yet.`,
-    };
-  }
-
   try {
-    const document = await processDocument(file);
+    const text = cleanText(rawText);
+
+    if (!text) {
+      return {
+        success: false,
+        error:
+          "No text could be extracted from this file. It may be a scanned document or image-only PDF.",
+      };
+    }
+
+    const extension = "." + (filename.split(".").pop()?.toLowerCase() ?? "");
+    const wordCount = countWords(text);
+    const chunks = chunkText(text);
+
+    const document: ProcessedDocument = {
+      id: crypto.randomUUID(),
+      filename,
+      fileType: extension,
+      fileSize,
+      text,
+      wordCount,
+      characterCount: text.length,
+      chunks,
+      createdAt: new Date().toISOString(),
+      status: "completed",
+    };
+
     return { success: true, document };
   } catch (e) {
     const message = e instanceof Error ? e.message : "Processing failed.";
