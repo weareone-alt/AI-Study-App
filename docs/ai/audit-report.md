@@ -16,8 +16,10 @@ Validation + Normalization (knowledge-extractor.ts → validateKnowledge)
 Storage (study-pack-storage.ts → localStorage)
     ↓
 UI Consumption
-    ├── Study View → Summary / Study Guide / Glossary / Concepts (auto-populate from knowledge)
-    ├── Arena View → Quiz (on-demand AI generation, knowledge-enriched context)
+    ├── Study View → Summary / Study Guide / Glossary / Concepts (generate on demand, knowledge-enriched)
+    ├── Study View → Flashcards (generate on demand with AI, knowledge-enriched prompts)
+    ├── Study View → Quiz (on-demand AI generation, knowledge-enriched context)
+    ├── Arena View → all features available side-by-side with document
     └── Library → file picker for Study/Arena
 
 On-Demand AI Generation:
@@ -42,9 +44,10 @@ On-Demand AI Generation:
 - 4 test files in `tests/`: `parser.test.ts`, `validator.test.ts`, `normalizer.test.ts`, `quiz-service.test.ts`
 - Test command exists: `npx tsx --test tests/**/*.test.ts`
 - Uses `node:test` + `node:assert` (no external test framework)
+- 64 tests total across 11 suites
 - Parser tests: 12 tests covering response cleaner + JSON parser + study pack parser + quiz parser
-- Validator tests: 18 tests covering quiz validation (MC, TF, short answer, type aliases, answer resolution) + study pack validation
-- Normalizer tests: 11 tests covering quiz normalization + study pack normalization
+- Validator tests: 20 tests covering quiz validation (MC, TF, short answer, type aliases, answer resolution, numeric/letter fallback) + study pack validation
+- Normalizer tests: 12 tests covering quiz normalization + study pack normalization
 - Quiz service pipeline tests: 12 tests simulating validate → normalize → filter → slice pipeline with mocked data
 
 **Missing:**
@@ -245,24 +248,27 @@ On-Demand AI Generation:
 
 ### Milestone 3.1 — Quizlet-Level Flashcards
 
-**Status: ❌ Not Implemented (basic version exists)**
+**Status: 🟡 Partially Implemented**
 
 **What exists:**
 - `flashcard-tab.tsx` — flip animation, keyboard navigation, shuffle, progress bar
 - `Flashcard` type has: `term`, `definition`, `category?`, `difficulty?`, `example?`, `commonMistake?`
 - Flashcard prompt in `section-prompts.ts` creates cards with two-step scan approach
+- Generate/Regenerate buttons with AI generation
+- Difficulty and category badges displayed on cards
+- Expandable example and common mistake details per card
+- Deck tracking for restart functionality
+- Keyboard shortcut guards for button/input focus
 
 **Missing:**
-- Flashcards do NOT consume knowledge — never uses `DocumentKnowledge` to auto-populate
 - No spaced repetition or mastery tracking
 - No difficulty filtering
-- No category grouping
-- UI doesn't show example or commonMistake fields even though the type supports them
-- No "Generate Flashcards" button — flashcards are only created if generated during older flow
+- No category grouping/filtering UI
+- No auto-populate from knowledge (uses AI generation only)
 
-**Risk:** Low — adding knowledge consumption follows the existing glossary pattern.
+**Risk:** Low.
 
-**Recommendation:** Build — highest-impact improvement. Follow glossary pattern: auto-populate from `knowledge.terms`, add "Regenerate with AI" button.
+**Recommendation:** Improve — add difficulty filtering and consider auto-populate from knowledge.terms for instant cards.
 
 ---
 
@@ -282,7 +288,6 @@ On-Demand AI Generation:
 **Missing:**
 - No scenario/application questions
 - No concept coverage tracking
-- Quiz prompt doesn't use common mistakes, relationships, or processes from knowledge
 - No question bank concept
 
 **Risk:** Low — prompt improvements only.
@@ -433,9 +438,11 @@ All ❌ Not Implemented: Formula System, Mind Maps, Exam Preparation, AI Tutor, 
 **Status: 🟡 Partially Implemented**
 
 **What exists:**
-- `next.config.ts` with `serverActions.bodySizeLimit = "50mb"`
+- Deployed to Vercel successfully
+- `next.config.ts` with `serverActions.bodySizeLimit = "50mb"` and `serverExternalPackages: ["pdf-parse"]`
 - File size validation in upload actions
 - Provider-aware timeouts within Vercel's limits
+- AI provider configurable via Settings UI (no env vars required)
 
 **Missing:**
 - No explicit Vercel function timeout configuration
@@ -465,23 +472,24 @@ These are future milestones.
 2. **Auto-population pattern works** — glossary, summary, study guide all populate instantly from knowledge without AI calls
 3. **Quiz system is comprehensive** — 5 question types, difficulty control, practice/exam modes, answer validation with fallback resolution
 4. **Parser/cleaner is resilient** — handles markdown fences, truncated JSON, trailing commas, control characters, missing commas
-5. **Multi-provider architecture** — 5 providers (Ollama, Groq, OpenAI, Anthropic, Gemini) with clean abstraction
-6. **Test foundation exists** — 53 tests covering parser, validator, normalizer, quiz pipeline
+5. **Multi-provider architecture** — 5 providers (Ollama, Groq, OpenAI, Anthropic, Gemini) with clean abstraction and dynamic provider switching via Settings UI
+6. **Test foundation exists** — 64 tests covering parser, validator, normalizer, quiz pipeline
 7. **Error boundary system** — ErrorBoundary component with error IDs, structured logging, retry
 8. **Structured debug system** — events tracked across pipeline with sensitive data redaction
+9. **Flashcards consume knowledge** — Generate/Regenerate buttons, difficulty/category badges, expandable example + commonMistake details
+10. **AI Provider Settings** — full settings UI with provider selection, API key management, model override, test-before-save, Ollama model browser
+11. **Provider setup guidance** — new users prompted to configure AI provider on dashboard/upload
+12. **Quiz prompts use full knowledge** — relationships, processes, and common mistakes now included in quiz context
 
 ---
 
 ## Current Weaknesses
 
-1. **Flashcards are the weakest feature** — only tab that doesn't consume knowledge, no auto-population, no generate button, missing UI for example/commonMistake fields
-2. **No knowledge extraction tests** — the most critical pipeline has zero automated tests
-3. **No storage tests** — save/load/delete/backward-compatibility untested
-4. **Double retry/timeout layers** — orchestrator has its own retry+timeout AND services add another layer, making failure behavior complex
-5. **Prompt quality is inconsistent** — quiz prompt doesn't use relationships/processes/commonMistakes from knowledge; importance/difficulty defaults are too uniform
-6. **No document type classification** — the AI doesn't know if it's reading a textbook vs. exam paper vs. research paper
-7. **localStorage fragility** — no export, no backup, clearing browser data destroys everything
-8. **Stale files at root** — `test-notes.txt`, `ROADMAP.md`, `PROJECT.md`, old `docs/product/` and `docs/architecture/` directories may be outdated
+1. **No knowledge extraction tests** — the most critical pipeline has zero automated tests
+2. **No storage tests** — save/load/delete/backward-compatibility untested
+3. **Double retry/timeout layers** — orchestrator has its own retry+timeout AND services add another layer, making failure behavior complex
+4. **localStorage fragility** — no export, no backup, clearing browser data destroys everything
+5. **Importance/difficulty defaults too uniform** — AI often defaults everything to "important" / "intermediate"
 
 ---
 
@@ -495,19 +503,17 @@ Only listing work that is missing or needs improvement. Completed milestones are
 |----------|------|-----------|------------|
 | 1 | Add knowledge extraction tests | 0.1 | Medium |
 | 2 | Add storage tests (save/load/backward compat) | 0.1 | Easy |
-| 3 | Flashcards consume knowledge + auto-populate | 3.1 | Easy |
-| 4 | Better quiz prompts (use commonMistakes, relationships) | 3.2 | Easy |
-| 5 | Add document type classification to metadata | 1.4 | Easy |
+| 3 | Improve extraction prompts for better importance/difficulty | 1.4 | Easy |
+| 4 | Export/import study packs (JSON backup) | 10.4 | Medium |
 
 ### Near-term (quality improvements)
 
 | Priority | Task | Milestone | Complexity |
 |----------|------|-----------|------------|
-| 6 | Improve extraction prompts for better importance/difficulty | 1.4 | Easy |
-| 7 | Glossary UI: show difficulty + related terms | 3.3 | Easy |
-| 8 | Summary: structure by importance level | 3.4 | Easy |
-| 9 | Better error messages with actionable context | 0.3 | Medium |
-| 10 | Export/import study packs (JSON backup) | 10.4 | Medium |
+| 5 | Glossary UI: show difficulty + related terms | 3.3 | Easy |
+| 6 | Summary: structure by importance level | 3.4 | Easy |
+| 7 | Flashcard difficulty filtering + auto-populate from knowledge | 3.1 | Easy |
+| 8 | Better error messages with actionable context | 0.3 | Medium |
 
 ### Medium-term (new capabilities)
 
@@ -532,4 +538,4 @@ Only listing work that is missing or needs improvement. Completed milestones are
 
 ## Summary
 
-Phase 1 is done. Phase 0 needs test coverage for knowledge extraction and storage. The highest-impact next step is making flashcards consume knowledge (easy, follows existing patterns) and adding the missing tests. Everything else builds on what is already solid.
+Phase 0 and Phase 1 are done. Flashcards now have Generate/Regenerate with knowledge integration. Quiz prompts use full knowledge context. AI Provider Settings UI is complete with test-before-save. App is deployed to Vercel. 64 tests pass. The highest-impact next steps are adding knowledge extraction + storage tests and implementing export/import for data backup.
