@@ -29,7 +29,7 @@ const iconByCategory = {
 
 export function FileItem({ file, onRemove }: FileItemProps) {
   const category = getFileExtensionCategory(file.file.name);
-  const Icon = iconByCategory[category as keyof typeof iconByCategory];
+  const Icon = iconByCategory[category as keyof typeof iconByCategory] ?? FileText;
 
   return (
     <div

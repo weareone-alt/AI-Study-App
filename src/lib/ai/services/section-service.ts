@@ -172,9 +172,11 @@ export async function generateStudyGuideService(
       const parsed = parseJSON(response.text);
       if (!parsed.ok) throw new Error("Parse failed");
       const obj = parsed.data as Record<string, unknown>;
-      const raw = Array.isArray(obj.studyGuide ?? obj.study_guide)
-        ? (obj.studyGuide ?? obj.study_guide)
-        : [];
+      const raw = Array.isArray(obj.studyGuide)
+        ? obj.studyGuide
+        : Array.isArray(obj.study_guide)
+          ? obj.study_guide
+          : [];
       const validated = validateStudyPack({
         summary: "",
         flashcards: [],

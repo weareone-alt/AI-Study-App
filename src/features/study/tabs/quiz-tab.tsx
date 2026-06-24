@@ -111,31 +111,36 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
         ? userText.includes(correctText) || correctText.includes(userText)
         : userText === correctText);
 
+      const isPractice = session.config.mode === "practice";
+      const isLast = session.currentIndex + 1 >= session.questions.length;
+
       setSelectedAnswer(answer);
       setSession((s) => {
         if (!s) return s;
-        const updated = {
-          ...s,
-          answers: [
-            ...s.answers,
-            { questionIndex: s.currentIndex, userAnswer: answer, correct },
-          ],
-        };
+        const newAnswers = [
+          ...s.answers,
+          { questionIndex: s.currentIndex, userAnswer: answer, correct },
+        ];
 
-        if (s.config.mode === "practice") {
-          setPhase("answered");
-          return updated;
+        if (isPractice) {
+          return { ...s, answers: newAnswers };
         }
 
-        if (s.currentIndex + 1 >= s.questions.length) {
-          setPhase("results");
-          return { ...updated, completed: true };
+        if (isLast) {
+          return { ...s, answers: newAnswers, completed: true };
         }
 
+        return { ...s, answers: newAnswers, currentIndex: s.currentIndex + 1 };
+      });
+
+      if (isPractice) {
+        setPhase("answered");
+      } else if (isLast) {
+        setPhase("results");
+      } else {
         setSelectedAnswer(null);
         setTextAnswer("");
-        return { ...updated, currentIndex: s.currentIndex + 1 };
-      });
+      }
     },
     [session]
   );

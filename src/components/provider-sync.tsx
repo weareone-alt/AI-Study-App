@@ -14,7 +14,7 @@ export function ProviderSync() {
 
     const config = getProviderConfig();
     if (config) {
-      syncProviderAction(config.provider, config.apiKey, config.model);
+      syncProviderAction(config.provider, config.apiKey, config.model).catch(() => {});
     }
   }, []);
 
