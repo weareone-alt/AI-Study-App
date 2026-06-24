@@ -109,6 +109,7 @@ export function AISettings() {
               value={provider}
               onChange={(e) => {
                 setProvider(e.target.value as ProviderConfig["provider"]);
+                setModel("");
                 setTestStatus("idle");
                 setTestMessage("");
                 setSaved(false);
