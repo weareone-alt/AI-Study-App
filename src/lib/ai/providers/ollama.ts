@@ -1,7 +1,7 @@
 import type { AICompletionRequest, AICompletionResponse } from "../ai-types";
 import type { AIProvider } from "../ai-client";
 
-const DEFAULT_MODEL = "phi4:14b";
+const DEFAULT_MODEL = "qwen2.5:32b";
 const DEFAULT_BASE_URL = "http://localhost:11434";
 
 export function createOllamaProvider(model?: string): AIProvider {
