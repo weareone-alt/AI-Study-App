@@ -50,6 +50,7 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
   const [packs, setPacks] = useState<StudyPack[]>([]);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [importError, setImportError] = useState<string>();
 
   if (mounted && !loaded) {
     setPacks(getStudyPacks());
@@ -74,6 +75,7 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
   }, []);
 
   const importPack = useCallback(() => {
+    setImportError(undefined);
     const input = document.createElement("input");
     input.type = "file";
     input.accept = ".json";
@@ -94,9 +96,11 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
           pack.id = crypto.randomUUID();
           saveStudyPack(pack);
           setPacks(getStudyPacks());
+        } else {
+          setImportError("Invalid study pack file.");
         }
       } catch {
-        // invalid file
+        setImportError("Could not read file. Make sure it is a valid study pack JSON.");
       }
     };
     input.click();
@@ -126,6 +130,11 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
           Import
         </Button>
       </div>
+      {importError && (
+        <p className="text-destructive text-center text-sm" role="alert">
+          {importError}
+        </p>
+      )}
       {packs.map((pack) => {
         const href =
           mode === "study"

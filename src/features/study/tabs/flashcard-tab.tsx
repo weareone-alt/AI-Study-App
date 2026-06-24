@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Filter, RotateCcw, Shuffle, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCcw, Shuffle, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -145,12 +145,12 @@ export function FlashcardTab({
     setShowDetails(false);
   }, [knowledge, onGenerated]);
 
-  const filteredDeck = difficultyFilter === "all"
+  const activeDeck = difficultyFilter === "all"
     ? deck
     : deck.filter((c) => c.difficulty === difficultyFilter);
 
-  const filteredCard = filteredDeck[difficultyFilter === "all" ? index : 0];
-  const filteredTotal = filteredDeck.length;
+  const activeCard = activeDeck[index];
+  const activeTotal = activeDeck.length;
 
   if (total === 0 || !card) {
     const hasKnowledgeTerms = knowledge && knowledge.terms.length > 0;
@@ -185,15 +185,15 @@ export function FlashcardTab({
     <div className="flex flex-col items-center gap-6">
       <div className="flex items-center gap-3">
         <p className="text-muted-foreground text-sm">
-          {index + 1} of {total}
-          {card.difficulty && (
+          {activeTotal > 0 ? index + 1 : 0} of {activeTotal}
+          {activeCard?.difficulty && (
             <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">
-              {card.difficulty}
+              {activeCard.difficulty}
             </span>
           )}
-          {card.category && (
+          {activeCard?.category && (
             <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs">
-              {card.category}
+              {activeCard.category}
             </span>
           )}
         </p>
@@ -231,7 +231,7 @@ export function FlashcardTab({
             className="border-border bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
             style={{ backfaceVisibility: "hidden" }}
           >
-            <p className="text-center text-xl font-semibold">{card.term}</p>
+            <p className="text-center text-xl font-semibold">{activeCard?.term}</p>
           </div>
           <div
             className="border-primary/30 bg-card absolute inset-0 flex items-center justify-center rounded-xl border-2 p-6"
@@ -240,12 +240,12 @@ export function FlashcardTab({
               transform: "rotateY(180deg)",
             }}
           >
-            <p className="text-center text-base">{card.definition}</p>
+            <p className="text-center text-base">{activeCard?.definition}</p>
           </div>
         </button>
       </div>
 
-      {(card.example || card.commonMistake) && (
+      {(activeCard?.example || activeCard?.commonMistake) && (
         <button
           onClick={() => setShowDetails(!showDetails)}
           className="text-muted-foreground text-xs hover:text-foreground transition-colors"
@@ -254,21 +254,25 @@ export function FlashcardTab({
         </button>
       )}
 
-      {showDetails && (
+      {showDetails && activeCard && (
         <div className="w-full max-w-lg flex flex-col gap-2 rounded-lg border p-4 text-sm">
-          {card.example && (
+          {activeCard.example && (
             <div>
               <p className="text-xs font-medium">Example</p>
-              <p className="text-muted-foreground text-xs">{card.example}</p>
+              <p className="text-muted-foreground text-xs">{activeCard.example}</p>
             </div>
           )}
-          {card.commonMistake && (
+          {activeCard.commonMistake && (
             <div>
               <p className="text-xs font-medium text-red-600 dark:text-red-400">Common Mistake</p>
-              <p className="text-muted-foreground text-xs">{card.commonMistake}</p>
+              <p className="text-muted-foreground text-xs">{activeCard.commonMistake}</p>
             </div>
           )}
         </div>
+      )}
+
+      {activeTotal === 0 && difficultyFilter !== "all" && (
+        <p className="text-muted-foreground text-sm">No cards match this difficulty.</p>
       )}
 
       <p className="text-muted-foreground text-xs">
@@ -278,11 +282,11 @@ export function FlashcardTab({
       <div className="bg-muted h-1.5 w-full max-w-lg overflow-hidden rounded-full">
         <div
           className="bg-primary h-full rounded-full transition-all duration-300"
-          style={{ width: `${((index + 1) / total) * 100}%` }}
+          style={{ width: `${activeTotal > 0 ? ((index + 1) / activeTotal) * 100 : 0}%` }}
           role="progressbar"
-          aria-valuenow={index + 1}
+          aria-valuenow={activeTotal > 0 ? index + 1 : 0}
           aria-valuemin={1}
-          aria-valuemax={total}
+          aria-valuemax={activeTotal || 1}
           aria-label="Flashcard progress"
         />
       </div>
