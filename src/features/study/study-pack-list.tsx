@@ -156,7 +156,6 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
 
         const card = (
           <Card
-            key={pack.id}
             className={
               href ? "hover:bg-accent transition-colors" : "transition-colors"
             }

@@ -20,7 +20,7 @@ function normalizeQuestion(
 ): ValidatedQuizQuestion | null {
   const type = normalizeType(q.type);
   const question = q.question.trim();
-  const correctAnswer = q.correctAnswer.trim();
+  let correctAnswer = q.correctAnswer.trim();
   const explanation = q.explanation.trim();
   const difficulty = normalizeDifficulty(q.difficulty);
 
@@ -30,7 +30,12 @@ function normalizeQuestion(
 
   if (type === "multiple_choice") {
     const mcOptions = normalizeMultipleChoiceOptions(q.options, correctAnswer);
-    if (!mcOptions || !mcOptions.includes(correctAnswer)) return null;
+    if (!mcOptions) return null;
+    const exactMatch = mcOptions.find(
+      (o) => o.toLowerCase() === correctAnswer.toLowerCase()
+    );
+    if (!exactMatch) return null;
+    correctAnswer = exactMatch;
     options = mcOptions;
   }
 

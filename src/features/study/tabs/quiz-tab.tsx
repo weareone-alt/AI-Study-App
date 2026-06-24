@@ -114,29 +114,28 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
       setSelectedAnswer(answer);
       setSession((s) => {
         if (!s) return s;
-        return {
+        const updated = {
           ...s,
           answers: [
             ...s.answers,
             { questionIndex: s.currentIndex, userAnswer: answer, correct },
           ],
         };
-      });
 
-      if (session.config.mode === "practice") {
-        setPhase("answered");
-      } else {
-        if (session.currentIndex + 1 >= session.questions.length) {
-          setSession((s) => (s ? { ...s, completed: true } : s));
-          setPhase("results");
-        } else {
-          setSession((s) =>
-            s ? { ...s, currentIndex: s.currentIndex + 1 } : s
-          );
-          setSelectedAnswer(null);
-          setTextAnswer("");
+        if (s.config.mode === "practice") {
+          setPhase("answered");
+          return updated;
         }
-      }
+
+        if (s.currentIndex + 1 >= s.questions.length) {
+          setPhase("results");
+          return { ...updated, completed: true };
+        }
+
+        setSelectedAnswer(null);
+        setTextAnswer("");
+        return { ...updated, currentIndex: s.currentIndex + 1 };
+      });
     },
     [session]
   );

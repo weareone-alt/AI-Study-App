@@ -10,11 +10,9 @@ export interface UploadedFile {
   file: File;
   status: FileStatus;
   error?: string;
-  progress?: number;
   extractedText?: string;
   wordCount?: number;
   chunkCount?: number;
-  studyPackId?: string;
 }
 
 export const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB

@@ -56,14 +56,19 @@ export function AISettings() {
     setTestMessage("");
     setSaved(false);
 
-    const result = await testProviderAction(
-      provider,
-      requiresKey ? apiKey : undefined,
-      model || undefined
-    );
+    try {
+      const result = await testProviderAction(
+        provider,
+        requiresKey ? apiKey : undefined,
+        model || undefined
+      );
 
-    setTestStatus(result.success ? "success" : "error");
-    setTestMessage(result.message);
+      setTestStatus(result.success ? "success" : "error");
+      setTestMessage(result.message);
+    } catch {
+      setTestStatus("error");
+      setTestMessage("Connection test failed. Please try again.");
+    }
   }, [provider, apiKey, model, requiresKey]);
 
   const handleSave = useCallback(async () => {
@@ -75,11 +80,15 @@ export function AISettings() {
 
     saveProviderConfig(config);
 
-    await syncProviderAction(
-      provider,
-      requiresKey ? apiKey : undefined,
-      model || undefined
-    );
+    try {
+      await syncProviderAction(
+        provider,
+        requiresKey ? apiKey : undefined,
+        model || undefined
+      );
+    } catch {
+      // sync failure is non-critical — config is saved locally
+    }
 
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
