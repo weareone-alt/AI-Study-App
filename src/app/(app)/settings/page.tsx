@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/page-header";
 import { ThemeSelector } from "./theme-selector";
+import { AISettings } from "./ai-settings";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -22,18 +23,15 @@ export default function SettingsPage() {
         </section>
 
         <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-medium">AI Provider</h2>
+          <AISettings />
+        </section>
+
+        <section className="flex flex-col gap-3">
           <h2 className="text-lg font-medium">App Preferences</h2>
           <p className="text-muted-foreground text-sm">
             Default quiz settings and study preferences will appear here in a
             future update.
-          </p>
-        </section>
-
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-medium">AI Settings</h2>
-          <p className="text-muted-foreground text-sm">
-            AI provider and model configuration will appear here in a future
-            update.
           </p>
         </section>
       </div>

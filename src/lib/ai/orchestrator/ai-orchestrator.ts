@@ -8,28 +8,56 @@ import {
   type OrchestratorResponse,
 } from "./ai-types";
 
+export interface DynamicProviderConfig {
+  provider: AIProviderName;
+  apiKey?: string;
+  model?: string;
+}
+
 export class AIOrchestrator {
   private provider: AIProvider | null = null;
   private providerName: AIProviderName = "ollama";
   private model = "";
   private config: OrchestratorConfig;
+  private dynamicConfig: DynamicProviderConfig | null = null;
 
   constructor(config?: Partial<OrchestratorConfig>) {
     this.config = { ...DEFAULT_ORCHESTRATOR_CONFIG, ...config };
   }
 
+  getDynamicConfig(): DynamicProviderConfig | null {
+    return this.dynamicConfig ? { ...this.dynamicConfig } : null;
+  }
+
+  clearDynamicConfig(): void {
+    this.dynamicConfig = null;
+    this.provider = null;
+  }
+
+  setDynamicConfig(config: DynamicProviderConfig): void {
+    if (
+      this.dynamicConfig?.provider !== config.provider ||
+      this.dynamicConfig?.apiKey !== config.apiKey ||
+      this.dynamicConfig?.model !== config.model
+    ) {
+      this.provider = null;
+      this.dynamicConfig = config;
+    }
+  }
+
   async resolve(): Promise<void> {
     if (this.provider) return;
 
-    this.providerName = (process.env.AI_PROVIDER as AIProviderName) ?? "ollama";
-    this.model = process.env.AI_MODEL ?? "";
+    const dc = this.dynamicConfig;
+    this.providerName = dc?.provider ?? (process.env.AI_PROVIDER as AIProviderName) ?? "ollama";
+    this.model = dc ? (dc.model ?? "") : (process.env.AI_MODEL ?? "");
 
     switch (this.providerName) {
       case "anthropic": {
-        const key = process.env.ANTHROPIC_API_KEY;
+        const key = dc?.apiKey ?? process.env.ANTHROPIC_API_KEY;
         if (!key)
           throw new OrchestratorError(
-            "ANTHROPIC_API_KEY is missing. Add it to .env.local."
+            "Anthropic API key is missing. Add it in Settings or .env.local."
           );
         const { createAnthropicProvider } =
           await import("../providers/anthropic");
@@ -37,30 +65,30 @@ export class AIOrchestrator {
         break;
       }
       case "openai": {
-        const key = process.env.OPENAI_API_KEY;
+        const key = dc?.apiKey ?? process.env.OPENAI_API_KEY;
         if (!key)
           throw new OrchestratorError(
-            "OPENAI_API_KEY is missing. Add it to .env.local."
+            "OpenAI API key is missing. Add it in Settings or .env.local."
           );
         const { createOpenAIProvider } = await import("../providers/openai");
         this.provider = createOpenAIProvider(key, this.model || undefined);
         break;
       }
       case "gemini": {
-        const key = process.env.GEMINI_API_KEY;
+        const key = dc?.apiKey ?? process.env.GEMINI_API_KEY;
         if (!key)
           throw new OrchestratorError(
-            "GEMINI_API_KEY is missing. Add it to .env.local."
+            "Gemini API key is missing. Add it in Settings or .env.local."
           );
         const { createGeminiProvider } = await import("../providers/gemini");
         this.provider = createGeminiProvider(key, this.model || undefined);
         break;
       }
       case "groq": {
-        const key = process.env.GROQ_API_KEY;
+        const key = dc?.apiKey ?? process.env.GROQ_API_KEY;
         if (!key)
           throw new OrchestratorError(
-            "GROQ_API_KEY is missing. Add it to .env.local."
+            "Groq API key is missing. Add it in Settings or .env.local."
           );
         const { createGroqProvider } = await import("../providers/groq");
         this.provider = createGroqProvider(key, this.model || undefined);
@@ -73,7 +101,7 @@ export class AIOrchestrator {
       }
       default:
         throw new OrchestratorError(
-          `Unknown AI_PROVIDER '${this.providerName}'.`
+          `Unknown AI provider '${this.providerName}'.`
         );
     }
 

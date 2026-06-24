@@ -13,11 +13,15 @@ export async function generateQuizAction(
   sourceText: string,
   config: QuizConfig
 ): Promise<QuizResult> {
-  const result = await generateQuizService(sourceText, config);
+  try {
+    const result = await generateQuizService(sourceText, config);
 
-  if (result.success) {
-    return { success: true, questions: result.data };
+    if (result.success) {
+      return { success: true, questions: result.data };
+    }
+
+    return { success: false, error: result.error };
+  } catch {
+    return { success: false, error: "Quiz generation failed. Please try again." };
   }
-
-  return { success: false, error: result.error };
 }

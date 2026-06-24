@@ -1,15 +1,12 @@
-function isLocalProvider(): boolean {
-  return (process.env.AI_PROVIDER ?? "ollama") === "ollama";
-}
-
 export function buildKnowledgeExtractionPrompt(
   text: string,
-  filename: string
+  filename: string,
+  isLocal = false
 ): {
   system: string;
   user: string;
 } {
-  if (isLocalProvider()) {
+  if (isLocal) {
     return buildLocalPrompt(text);
   }
   return buildCloudPrompt(text, filename);

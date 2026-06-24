@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/page-header";
+import { ProviderSetupPrompt } from "@/components/provider-setup-prompt";
 import { FileUploader } from "@/features/upload/file-uploader";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default function UploadPage() {
         description="Upload your notes, PDFs, or documents to generate study materials."
       />
       <div className="mx-auto w-full max-w-2xl">
+        <ProviderSetupPrompt />
         <FileUploader />
       </div>
     </div>

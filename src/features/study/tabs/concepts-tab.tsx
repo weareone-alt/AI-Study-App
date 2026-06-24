@@ -80,6 +80,7 @@ function ConceptCard({
       <CardHeader>
         <button
           onClick={() => hasDetails && setExpanded(!expanded)}
+          aria-expanded={hasDetails ? expanded : undefined}
           className={cn(
             "flex w-full items-start justify-between gap-2 text-left",
             hasDetails && "cursor-pointer"
@@ -225,7 +226,7 @@ export function ConceptsTab({ knowledge }: ConceptsTabProps) {
                 Critical Concepts
               </h3>
               {critical.map((c, i) => (
-                <ConceptCard key={i} concept={c} knowledge={knowledge} />
+                <ConceptCard key={c.name} concept={c} knowledge={knowledge} />
               ))}
             </div>
           )}
@@ -235,7 +236,7 @@ export function ConceptsTab({ knowledge }: ConceptsTabProps) {
                 Important Concepts
               </h3>
               {important.map((c, i) => (
-                <ConceptCard key={i} concept={c} knowledge={knowledge} />
+                <ConceptCard key={c.name} concept={c} knowledge={knowledge} />
               ))}
             </div>
           )}
@@ -245,7 +246,7 @@ export function ConceptsTab({ knowledge }: ConceptsTabProps) {
                 Supporting Concepts
               </h3>
               {supporting.map((c, i) => (
-                <ConceptCard key={i} concept={c} knowledge={knowledge} />
+                <ConceptCard key={c.name} concept={c} knowledge={knowledge} />
               ))}
             </div>
           )}

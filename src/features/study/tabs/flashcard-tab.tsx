@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, RotateCcw, Shuffle, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { GenerationProgress } from "@/components/generation-progress";
@@ -32,6 +32,7 @@ export function FlashcardTab({
   onGenerated,
 }: FlashcardTabProps) {
   const [deck, setDeck] = useState(flashcards);
+  const [originalDeck, setOriginalDeck] = useState(flashcards);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -39,9 +40,13 @@ export function FlashcardTab({
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    setDeck(flashcards);
-    setIndex(0);
-    setFlipped(false);
+    if (flashcards.length > 0 && flashcards !== deck) {
+      setDeck(flashcards);
+      setOriginalDeck(flashcards);
+      setIndex(0);
+      setFlipped(false);
+      setShowDetails(false);
+    }
   }, [flashcards]);
 
   const generate = useCallback(async () => {
@@ -53,14 +58,19 @@ export function FlashcardTab({
     if (result.success && result.flashcards) {
       onGenerated(result.flashcards);
       setDeck(result.flashcards);
+      setOriginalDeck(result.flashcards);
       setIndex(0);
       setFlipped(false);
+      setShowDetails(false);
     } else {
       setError(result.error ?? "Failed to generate flashcards.");
     }
 
     setGenerating(false);
   }, [sourceText, knowledge, onGenerated]);
+
+  const deckRef = useRef(deck);
+  deckRef.current = deck;
 
   const card = deck[index];
   const total = deck.length;
@@ -70,14 +80,16 @@ export function FlashcardTab({
   const prev = useCallback(() => {
     setFlipped(false);
     setShowDetails(false);
-    setIndex((i) => (i > 0 ? i - 1 : total - 1));
-  }, [total]);
+    const len = deckRef.current.length;
+    setIndex((i) => (i > 0 ? i - 1 : len - 1));
+  }, []);
 
   const next = useCallback(() => {
     setFlipped(false);
     setShowDetails(false);
-    setIndex((i) => (i < total - 1 ? i + 1 : 0));
-  }, [total]);
+    const len = deckRef.current.length;
+    setIndex((i) => (i < len - 1 ? i + 1 : 0));
+  }, []);
 
   const shuffle = useCallback(() => {
     setDeck(shuffleArray(deck));
@@ -87,14 +99,16 @@ export function FlashcardTab({
   }, [deck]);
 
   const restart = useCallback(() => {
-    setDeck(flashcards.length > 0 ? flashcards : deck);
+    setDeck(originalDeck);
     setIndex(0);
     setFlipped(false);
     setShowDetails(false);
-  }, [flashcards, deck]);
+  }, [originalDeck]);
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowLeft") prev();
       else if (e.key === "ArrowRight") next();
       else if (e.key === " " || e.key === "Enter") {

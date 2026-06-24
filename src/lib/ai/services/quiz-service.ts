@@ -18,7 +18,9 @@ const MAX_INPUT_CLOUD = 100_000;
 const SERVICE_TIMEOUT_MS = 120000;
 
 function getMaxInput(): number {
-  const provider = process.env.AI_PROVIDER ?? "ollama";
+  const orchestrator = getOrchestrator();
+  const dc = orchestrator.getDynamicConfig();
+  const provider = dc?.provider ?? process.env.AI_PROVIDER ?? "ollama";
   return provider === "ollama" ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
 }
 const BUFFER_QUESTIONS = 3;

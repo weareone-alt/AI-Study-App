@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { ProviderSetupPrompt } from "@/components/provider-setup-prompt";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -44,6 +45,8 @@ export default function DashboardPage() {
           Upload Materials
         </Link>
       </div>
+
+      <ProviderSetupPrompt />
 
       <section>
         <h2 className="mb-4 text-lg font-medium">Quick Actions</h2>

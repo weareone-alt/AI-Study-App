@@ -22,7 +22,9 @@ export function createOpenAIProvider(
         input: request.userPrompt,
       });
 
-      return { text: response.output_text };
+      const text = response.output_text;
+      if (!text) throw new Error("OpenAI returned an empty response.");
+      return { text };
     },
   };
 }

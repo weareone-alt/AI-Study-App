@@ -108,6 +108,12 @@ export function GlossaryTab({
         </div>
       )}
 
+      {error && (
+        <p className="text-destructive text-center text-sm" role="alert">
+          {error}
+        </p>
+      )}
+
       <div className="flex justify-end">
         <Button variant="outline" size="sm" onClick={generate}>
           <Sparkles className="size-4" />

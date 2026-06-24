@@ -1,0 +1,104 @@
+const PROVIDER_KEY = "ai-study-app:provider-config";
+
+export interface ProviderConfig {
+  provider: "ollama" | "groq" | "gemini" | "openai" | "anthropic";
+  apiKey?: string;
+  model?: string;
+}
+
+function isBrowser(): boolean {
+  return typeof window !== "undefined";
+}
+
+export function saveProviderConfig(config: ProviderConfig): void {
+  if (!isBrowser()) return;
+  try {
+    localStorage.setItem(PROVIDER_KEY, JSON.stringify(config));
+  } catch {
+    // fail silently
+  }
+}
+
+export function getProviderConfig(): ProviderConfig | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = localStorage.getItem(PROVIDER_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    const validProviders = ["ollama", "groq", "gemini", "openai", "anthropic"];
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      "provider" in parsed &&
+      typeof (parsed as Record<string, unknown>).provider === "string" &&
+      validProviders.includes((parsed as Record<string, unknown>).provider as string)
+    ) {
+      return parsed as ProviderConfig;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearProviderConfig(): void {
+  if (!isBrowser()) return;
+  try {
+    localStorage.removeItem(PROVIDER_KEY);
+  } catch {
+    // fail silently
+  }
+}
+
+export const PROVIDER_OPTIONS = [
+  {
+    value: "ollama",
+    label: "Ollama (Local)",
+    requiresKey: false,
+    description: "Run AI locally on your computer. No internet needed. Free forever. Requires Ollama installed from ollama.com.",
+    keyUrl: "https://ollama.com",
+    defaultModel: "qwen2.5:32b",
+    localInfo: {
+      installUrl: "https://ollama.com",
+      models: [
+        { name: "qwen2.5:32b", ram: "24GB+ VRAM", speed: "Medium", quality: "Best local", size: "19GB" },
+        { name: "qwen2.5:14b", ram: "12GB+ VRAM", speed: "Fast", quality: "Good", size: "9GB" },
+        { name: "qwen2.5:7b", ram: "6GB+ VRAM", speed: "Very fast", quality: "OK", size: "4.7GB" },
+        { name: "phi4:14b", ram: "12GB+ VRAM", speed: "Fast", quality: "Good", size: "9GB" },
+        { name: "gemma3:4b", ram: "4GB+ VRAM", speed: "Very fast", quality: "Basic", size: "3GB" },
+      ],
+    },
+  },
+  {
+    value: "groq",
+    label: "Groq (Free)",
+    requiresKey: true,
+    description: "Fast cloud AI with free tier. Best free option for quality.",
+    keyUrl: "https://console.groq.com/keys",
+    defaultModel: "llama-3.3-70b-versatile",
+  },
+  {
+    value: "gemini",
+    label: "Google Gemini",
+    requiresKey: true,
+    description: "Google's AI with free tier. Fast and good at structured output.",
+    keyUrl: "https://aistudio.google.com/apikey",
+    defaultModel: "gemini-2.0-flash",
+  },
+  {
+    value: "openai",
+    label: "OpenAI",
+    requiresKey: true,
+    description: "GPT models. Paid — requires billing account.",
+    keyUrl: "https://platform.openai.com/api-keys",
+    defaultModel: "gpt-4.1-mini",
+  },
+  {
+    value: "anthropic",
+    label: "Anthropic",
+    requiresKey: true,
+    description: "Claude models. Paid — requires billing account.",
+    keyUrl: "https://console.anthropic.com/settings/keys",
+    defaultModel: "claude-haiku-4-5-20251001",
+  },
+] as const;

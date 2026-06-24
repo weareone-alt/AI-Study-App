@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import { cn } from "@/lib/utils";
 import type { QuizConfig, QuizMode, QuizQuestion } from "@/lib/ai/ai-types";
+import { DEFAULT_QUIZ_CONFIG } from "@/lib/ai/ai-types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import {
   getQuizConfig,
@@ -103,8 +104,12 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
       const q = session.questions[session.currentIndex];
       if (!q) return;
 
-      const correct =
-        answer.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
+      const userText = answer.trim().toLowerCase();
+      const correctText = q.correctAnswer.trim().toLowerCase();
+      const isTextType = q.type === "essay" || q.type === "short_answer" || q.type === "fill_in_blank";
+      const correct = userText.length > 0 && (isTextType
+        ? userText.includes(correctText) || correctText.includes(userText)
+        : userText === correctText);
 
       setSelectedAnswer(answer);
       setSession((s) => {
@@ -181,7 +186,7 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
   if (phase === "setup") {
     return (
       <div className="flex flex-col gap-4">
-        <QuizSetup initialConfig={savedConfig!} onStart={startQuiz} />
+        <QuizSetup initialConfig={savedConfig ?? DEFAULT_QUIZ_CONFIG} onStart={startQuiz} />
         {genError && (
           <p className="text-destructive text-center text-sm" role="alert">
             {genError}

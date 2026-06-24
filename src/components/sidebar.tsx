@@ -12,11 +12,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
 
 const navItems = [
   { href: "/dashboard", label: "Home", icon: Home },
@@ -30,6 +31,24 @@ const navItems = [
 export function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [providerLabel, setProviderLabel] = useState("");
+
+  useEffect(() => {
+    const config = getProviderConfig();
+    const name = config?.provider ?? "ollama";
+    const option = PROVIDER_OPTIONS.find((o) => o.value === name);
+    setProviderLabel(option?.label ?? name);
+  }, [pathname]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const config = getProviderConfig();
+      const name = config?.provider ?? "ollama";
+      const option = PROVIDER_OPTIONS.find((o) => o.value === name);
+      setProviderLabel(option?.label ?? name);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <aside
@@ -94,11 +113,26 @@ export function Sidebar() {
 
       <div
         className={cn(
-          "border-t p-2",
-          collapsed ? "flex justify-center" : "flex justify-end"
+          "flex flex-col gap-2 border-t p-2",
+          collapsed ? "items-center" : ""
         )}
       >
-        <ThemeToggle />
+        {providerLabel && (
+          <Link
+            href="/settings"
+            className={cn(
+              "bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors",
+              collapsed ? "justify-center" : ""
+            )}
+            title={`AI Provider: ${providerLabel}`}
+          >
+            <span className="size-1.5 shrink-0 rounded-full bg-green-500" />
+            {!collapsed && <span className="truncate">{providerLabel}</span>}
+          </Link>
+        )}
+        <div className={collapsed ? "" : "flex justify-end"}>
+          <ThemeToggle />
+        </div>
       </div>
     </aside>
   );

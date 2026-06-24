@@ -10,7 +10,10 @@ const MAX_INPUT_LOCAL = 15_000;
 const MAX_INPUT_CLOUD = 100_000;
 
 function isLocal(): boolean {
-  return (process.env.AI_PROVIDER ?? "ollama") === "ollama";
+  const orchestrator = getOrchestrator();
+  const dc = orchestrator.getDynamicConfig();
+  const provider = dc?.provider ?? process.env.AI_PROVIDER ?? "ollama";
+  return provider === "ollama";
 }
 
 function getMaxInput(): number {
@@ -398,7 +401,7 @@ async function extractChunk(
   chunkIndex: number,
   totalChunks: number
 ): Promise<DocumentKnowledge> {
-  const prompt = buildKnowledgeExtractionPrompt(chunkText, filename);
+  const prompt = buildKnowledgeExtractionPrompt(chunkText, filename, isLocal());
   const orchestrator = getOrchestrator();
   const response = await withTimeout(
     orchestrator.complete({
@@ -438,7 +441,7 @@ export async function extractDocumentKnowledge(
   const { data, usedFallback } = await withRetry(
     async () => {
       if (!isLargeDocument) {
-        const prompt = buildKnowledgeExtractionPrompt(trimmed, filename);
+        const prompt = buildKnowledgeExtractionPrompt(trimmed, filename, isLocal());
         const orchestrator = getOrchestrator();
         const response = await withTimeout(
           orchestrator.complete({
