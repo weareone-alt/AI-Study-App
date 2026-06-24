@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdf-parse"],
   experimental: {
     serverActions: {
-      bodySizeLimit: "4mb",
+      bodySizeLimit: "4.5mb",
     },
   },
 };

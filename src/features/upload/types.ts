@@ -17,7 +17,7 @@ export interface UploadedFile {
   studyPackId?: string;
 }
 
-export const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB (Vercel Hobby plan limit)
+export const MAX_FILE_SIZE = 4.5 * 1024 * 1024; // 4.5MB (Vercel Hobby plan limit)
 
 export const MAX_FILE_COUNT = 50;
 
