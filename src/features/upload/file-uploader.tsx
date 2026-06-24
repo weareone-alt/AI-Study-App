@@ -233,7 +233,7 @@ export function FileUploader() {
               : "Drag and drop your files here"}
           </p>
           <p className="text-muted-foreground text-xs">
-            PDF, Word, PowerPoint, TXT, Markdown, or images — up to 50 MB
+            PDF, Word, TXT, or Markdown — up to 4 MB
           </p>
         </div>
         <Button
