@@ -35,17 +35,23 @@ export function Sidebar() {
 
   useEffect(() => {
     const config = getProviderConfig();
-    const name = config?.provider ?? "ollama";
-    const option = PROVIDER_OPTIONS.find((o) => o.value === name);
-    setProviderLabel(option?.label ?? name);
+    if (config) {
+      const option = PROVIDER_OPTIONS.find((o) => o.value === config.provider);
+      setProviderLabel(option?.label ?? config.provider);
+    } else {
+      setProviderLabel("");
+    }
   }, [pathname]);
 
   useEffect(() => {
     const interval = setInterval(() => {
       const config = getProviderConfig();
-      const name = config?.provider ?? "ollama";
-      const option = PROVIDER_OPTIONS.find((o) => o.value === name);
-      setProviderLabel(option?.label ?? name);
+      if (config) {
+        const option = PROVIDER_OPTIONS.find((o) => o.value === config.provider);
+        setProviderLabel(option?.label ?? config.provider);
+      } else {
+        setProviderLabel("");
+      }
     }, 2000);
     return () => clearInterval(interval);
   }, []);
