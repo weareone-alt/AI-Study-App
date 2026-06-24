@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, RotateCcw, Shuffle, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Filter, RotateCcw, Shuffle, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ export function FlashcardTab({
   const [showDetails, setShowDetails] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string>();
+  const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
 
   useEffect(() => {
     if (flashcards.length > 0 && flashcards !== deck) {
@@ -128,18 +129,49 @@ export function FlashcardTab({
     );
   }
 
+  const populateFromKnowledge = useCallback(() => {
+    if (!knowledge || knowledge.terms.length === 0) return;
+    const cards: Flashcard[] = knowledge.terms.map((t) => ({
+      term: t.term,
+      definition: t.definition,
+      difficulty: t.difficulty,
+      category: t.importance,
+    }));
+    onGenerated(cards);
+    setDeck(cards);
+    setOriginalDeck(cards);
+    setIndex(0);
+    setFlipped(false);
+    setShowDetails(false);
+  }, [knowledge, onGenerated]);
+
+  const filteredDeck = difficultyFilter === "all"
+    ? deck
+    : deck.filter((c) => c.difficulty === difficultyFilter);
+
+  const filteredCard = filteredDeck[difficultyFilter === "all" ? index : 0];
+  const filteredTotal = filteredDeck.length;
+
   if (total === 0 || !card) {
+    const hasKnowledgeTerms = knowledge && knowledge.terms.length > 0;
     return (
       <div className="flex flex-col items-center gap-4 py-16">
         <p className="text-muted-foreground text-sm">
           No flashcards available.
         </p>
-        {sourceText && (
-          <Button onClick={generate}>
-            <Sparkles className="size-4" />
-            Generate Flashcards
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {hasKnowledgeTerms && (
+            <Button variant="outline" onClick={populateFromKnowledge}>
+              Quick Cards from Terms ({knowledge.terms.length})
+            </Button>
+          )}
+          {sourceText && (
+            <Button onClick={generate}>
+              <Sparkles className="size-4" />
+              Generate with AI
+            </Button>
+          )}
+        </div>
         {error && (
           <p className="text-destructive text-center text-sm" role="alert">
             {error}
@@ -151,19 +183,38 @@ export function FlashcardTab({
 
   return (
     <div className="flex flex-col items-center gap-6">
-      <p className="text-muted-foreground text-sm">
-        {index + 1} of {total}
-        {card.difficulty && (
-          <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">
-            {card.difficulty}
-          </span>
+      <div className="flex items-center gap-3">
+        <p className="text-muted-foreground text-sm">
+          {index + 1} of {total}
+          {card.difficulty && (
+            <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">
+              {card.difficulty}
+            </span>
+          )}
+          {card.category && (
+            <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+              {card.category}
+            </span>
+          )}
+        </p>
+        {deck.some((c) => c.difficulty) && (
+          <select
+            value={difficultyFilter}
+            onChange={(e) => {
+              setDifficultyFilter(e.target.value);
+              setIndex(0);
+              setFlipped(false);
+            }}
+            className="border-input bg-background text-muted-foreground h-7 rounded-md border px-2 text-xs"
+            aria-label="Filter by difficulty"
+          >
+            <option value="all">All difficulties</option>
+            <option value="basic">Basic</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
         )}
-        {card.category && (
-          <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs">
-            {card.category}
-          </span>
-        )}
-      </p>
+      </div>
 
       <div className="w-full max-w-lg" style={{ perspective: "1000px" }}>
         <button

@@ -49,16 +49,66 @@ export function StudyGuideTab({
     );
   }
 
+  const populateFromKnowledge = useCallback(() => {
+    if (!knowledge) return;
+    const guide: StudyGuideSection[] = [];
+
+    const critical = knowledge.concepts.filter((c) => c.importance === "critical");
+    const important = knowledge.concepts.filter((c) => c.importance === "important");
+    const supporting = knowledge.concepts.filter((c) => c.importance === "supporting");
+
+    if (critical.length > 0) {
+      guide.push({
+        title: "Must Know (Critical)",
+        content: critical.map((c) => {
+          let line = `${c.name}: ${c.explanation}`;
+          if (c.prerequisites.length > 0) line += `\n\nPrerequisites: ${c.prerequisites.join(", ")}`;
+          return line;
+        }).join("\n\n"),
+      });
+    }
+    if (important.length > 0) {
+      guide.push({
+        title: "Should Know (Important)",
+        content: important.map((c) => `${c.name}: ${c.explanation}`).join("\n\n"),
+      });
+    }
+    if (supporting.length > 0) {
+      guide.push({
+        title: "Good to Know (Supporting)",
+        content: supporting.map((c) => `${c.name}: ${c.explanation}`).join("\n\n"),
+      });
+    }
+    if (knowledge.commonMistakes.length > 0) {
+      guide.push({
+        title: "Common Mistakes to Avoid",
+        content: knowledge.commonMistakes
+          .map((m) => `${m.concept}: ✗ ${m.mistake}\n✓ ${m.correction}`)
+          .join("\n\n"),
+      });
+    }
+
+    if (guide.length > 0) onGenerated(guide);
+  }, [knowledge, onGenerated]);
+
   if (sections.length === 0) {
+    const hasKnowledge = knowledge && knowledge.concepts.length > 0;
     return (
       <div className="flex flex-col items-center gap-4 py-16">
         <p className="text-muted-foreground text-sm">
           No study guide generated yet.
         </p>
-        <Button onClick={generate}>
-          <Sparkles className="size-4" />
-          Generate Study Guide
-        </Button>
+        <div className="flex gap-2">
+          {hasKnowledge && (
+            <Button variant="outline" onClick={populateFromKnowledge}>
+              Quick Guide from Knowledge
+            </Button>
+          )}
+          <Button onClick={generate}>
+            <Sparkles className="size-4" />
+            Generate with AI
+          </Button>
+        </div>
         {error && (
           <p className="text-destructive text-center text-sm" role="alert">
             {error}

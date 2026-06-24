@@ -48,16 +48,49 @@ export function SummaryTab({
     );
   }
 
+  const populateFromKnowledge = useCallback(() => {
+    if (!knowledge) return;
+    const critical = knowledge.concepts.filter((c) => c.importance === "critical");
+    const important = knowledge.concepts.filter((c) => c.importance === "important");
+    const supporting = knowledge.concepts.filter((c) => c.importance === "supporting");
+
+    const sections: string[] = [];
+    if (knowledge.metadata.title) {
+      sections.push(`${knowledge.metadata.title}${knowledge.metadata.subject ? ` — ${knowledge.metadata.subject}` : ""}`);
+    }
+    if (critical.length > 0) {
+      sections.push("Key Concepts:\n" + critical.map((c) => `• ${c.name}: ${c.explanation}`).join("\n"));
+    }
+    if (important.length > 0) {
+      sections.push("Important Topics:\n" + important.map((c) => `• ${c.name}: ${c.explanation}`).join("\n"));
+    }
+    if (supporting.length > 0) {
+      sections.push("Supporting Details:\n" + supporting.map((c) => `• ${c.name}: ${c.explanation}`).join("\n"));
+    }
+    if (knowledge.people.length > 0) {
+      sections.push("Key People:\n" + knowledge.people.map((p) => `• ${p.name}: ${p.contribution}`).join("\n"));
+    }
+    onGenerated(sections.join("\n\n") || "No concepts extracted.");
+  }, [knowledge, onGenerated]);
+
   if (!summary) {
+    const hasKnowledge = knowledge && knowledge.concepts.length > 0;
     return (
       <div className="flex flex-col items-center gap-4 py-16">
         <p className="text-muted-foreground text-sm">
           No summary generated yet.
         </p>
-        <Button onClick={generate}>
-          <Sparkles className="size-4" />
-          Generate Summary
-        </Button>
+        <div className="flex gap-2">
+          {hasKnowledge && (
+            <Button variant="outline" onClick={populateFromKnowledge}>
+              Quick Summary from Knowledge
+            </Button>
+          )}
+          <Button onClick={generate}>
+            <Sparkles className="size-4" />
+            Generate with AI
+          </Button>
+        </div>
         {error && (
           <p className="text-destructive text-center text-sm" role="alert">
             {error}

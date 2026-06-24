@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, FileText, Swords, Trash2 } from "lucide-react";
+import { BookOpen, Download, FileText, Swords, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -19,6 +19,7 @@ import type { StudyPack } from "@/lib/ai/ai-types";
 import {
   deleteStudyPack,
   getStudyPacks,
+  saveStudyPack,
 } from "@/lib/storage/study-pack-storage";
 
 interface StudyPackListProps {
@@ -61,6 +62,46 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
     setPendingDelete(null);
   }, []);
 
+  const exportPack = useCallback((pack: StudyPack) => {
+    const data = JSON.stringify(pack, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${pack.sourceFilename.replace(/\.[^.]+$/, "")}-study-pack.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const importPack = useCallback(() => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json";
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data: unknown = JSON.parse(text);
+        if (
+          typeof data === "object" &&
+          data !== null &&
+          "id" in data &&
+          "sourceFilename" in data &&
+          "generatedAt" in data
+        ) {
+          const pack = data as StudyPack;
+          pack.id = crypto.randomUUID();
+          saveStudyPack(pack);
+          setPacks(getStudyPacks());
+        }
+      } catch {
+        // invalid file
+      }
+    };
+    input.click();
+  }, []);
+
   if (!mounted) return null;
 
   if (packs.length === 0) {
@@ -76,9 +117,15 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground text-sm">
-        {packs.length} {packs.length === 1 ? "study pack" : "study packs"}
-      </p>
+      <div className="flex items-center justify-between">
+        <p className="text-muted-foreground text-sm">
+          {packs.length} {packs.length === 1 ? "study pack" : "study packs"}
+        </p>
+        <Button variant="outline" size="sm" onClick={importPack}>
+          <Upload className="size-4" />
+          Import
+        </Button>
+      </div>
       {packs.map((pack) => {
         const href =
           mode === "study"
@@ -172,6 +219,17 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
                     <Swords className="size-4" />
                     Arena
                   </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      exportPack(pack);
+                    }}
+                  >
+                    <Download className="size-4" />
+                    Export
+                  </Button>
                 </div>
               )}
             </CardContent>

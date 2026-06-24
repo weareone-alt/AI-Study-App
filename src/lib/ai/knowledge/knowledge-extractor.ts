@@ -28,7 +28,7 @@ function getMaxTokens(): number {
   return isLocal() ? 2048 : 4096;
 }
 
-function emptyKnowledge(): DocumentKnowledge {
+export function emptyKnowledge(): DocumentKnowledge {
   return {
     metadata: {
       title: "",
@@ -50,7 +50,7 @@ function emptyKnowledge(): DocumentKnowledge {
   };
 }
 
-function validateKnowledge(raw: Record<string, unknown>): DocumentKnowledge {
+export function validateKnowledge(raw: Record<string, unknown>): DocumentKnowledge {
   const knowledge = emptyKnowledge();
 
   if (raw.metadata && typeof raw.metadata === "object") {
@@ -326,7 +326,7 @@ export interface KnowledgeResult {
   error?: string;
 }
 
-function splitIntoChunks(text: string, maxChunkSize: number): string[] {
+export function splitIntoChunks(text: string, maxChunkSize: number): string[] {
   if (text.length <= maxChunkSize) return [text];
 
   const chunks: string[] = [];
@@ -352,7 +352,7 @@ function splitIntoChunks(text: string, maxChunkSize: number): string[] {
   return chunks;
 }
 
-function dedupByKey<T>(items: T[], keyFn: (item: T) => string): T[] {
+export function dedupByKey<T>(items: T[], keyFn: (item: T) => string): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
     const key = keyFn(item).toLowerCase();

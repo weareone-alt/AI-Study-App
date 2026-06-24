@@ -97,6 +97,8 @@ export interface QuizQuestion {
 export interface GlossaryTerm {
   term: string;
   definition: string;
+  difficulty?: string;
+  relatedTerms?: string[];
 }
 
 export interface StudyGuideSection {

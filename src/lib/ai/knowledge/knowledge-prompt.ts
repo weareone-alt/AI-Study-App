@@ -34,15 +34,16 @@ Return:
 
 DOCUMENT TYPE: textbook, lecture_notes, research_paper, exam, worksheet, presentation, article, study_guide, other
 
-IMPORTANCE — vary these:
-- "critical" = must know for exams, core definitions (~20%)
-- "important" = should know, supports understanding (~50%)
-- "supporting" = nice to know, background (~30%)
+IMPORTANCE — you MUST distribute these. DO NOT mark everything as "important":
+- "critical" = must know for exams, core definitions, the most essential items (~20% of items)
+- "important" = should know, supports understanding (~50% of items)
+- "supporting" = nice to know, background, extra detail (~30% of items)
+If you have 10 terms, about 2 should be critical, 5 important, 3 supporting.
 
-DIFFICULTY:
-- "basic" = simple facts, straightforward definitions
-- "intermediate" = requires understanding connections
-- "advanced" = requires analysis or synthesis
+DIFFICULTY — you MUST distribute these. DO NOT mark everything as "intermediate":
+- "basic" = simple facts, straightforward definitions (~40%)
+- "intermediate" = requires understanding connections (~40%)
+- "advanced" = requires analysis or synthesis (~20%)
 
 RULES:
 - Extract EVERY heading and sub-heading — do not skip any
@@ -124,15 +125,16 @@ Return:
 
 DOCUMENT TYPE — choose one: textbook, lecture_notes, research_paper, exam, worksheet, presentation, article, study_guide, other
 
-IMPORTANCE — you MUST vary these:
-- "critical" = core definitions, exam-essential (~20% of items)
+IMPORTANCE — you MUST distribute these. DO NOT mark everything as "important":
+- "critical" = core definitions, exam-essential, the MOST important items (~20% of items)
 - "important" = key supporting knowledge (~50% of items)
-- "supporting" = background, nice-to-know (~30% of items)
+- "supporting" = background, nice-to-know, extra detail (~30% of items)
+If you have 10 terms, about 2 should be critical, 5 important, 3 supporting.
 
-DIFFICULTY:
-- "basic" = simple recall, straightforward facts
-- "intermediate" = requires connecting ideas
-- "advanced" = requires analysis, synthesis, or application
+DIFFICULTY — you MUST distribute these. DO NOT mark everything as "intermediate":
+- "basic" = simple recall, straightforward facts, single definitions (~40%)
+- "intermediate" = requires connecting ideas, multi-step understanding (~40%)
+- "advanced" = requires analysis, synthesis, or application (~20%)
 
 LEARNING TYPE:
 - "memorize" = definitions, names, dates, formulas

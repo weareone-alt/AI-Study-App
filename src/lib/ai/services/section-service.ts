@@ -73,7 +73,7 @@ export async function generateSummaryService(
 
   if (usedFallback || !data) {
     logError("Summary", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate summary." };
+    return { success: false, error: "Could not generate summary. Check your AI provider in Settings and try again." };
   }
 
   logAIEvent({
@@ -133,7 +133,7 @@ export async function generateFlashcardsService(
 
   if (usedFallback || data.length === 0) {
     logError("Flashcards", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate flashcards." };
+    return { success: false, error: "Could not generate flashcards. Check your AI provider in Settings and try again." };
   }
 
   logAIEvent({
@@ -196,7 +196,7 @@ export async function generateStudyGuideService(
 
   if (usedFallback || data.length === 0) {
     logError("Study Guide", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate study guide." };
+    return { success: false, error: "Could not generate study guide. Check your AI provider in Settings and try again." };
   }
 
   logAIEvent({
@@ -256,7 +256,7 @@ export async function generateGlossaryService(
 
   if (usedFallback || data.length === 0) {
     logError("Glossary", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate glossary." };
+    return { success: false, error: "Could not generate glossary. Check your AI provider in Settings and try again." };
   }
 
   logAIEvent({

@@ -23,9 +23,13 @@ export async function generateSummaryAction(
   sourceText: string,
   knowledge?: DocumentKnowledge
 ): Promise<SummaryResult> {
-  const result = await generateSummaryService(sourceText, knowledge);
-  if (result.success) return { success: true, summary: result.data };
-  return { success: false, error: result.error };
+  try {
+    const result = await generateSummaryService(sourceText, knowledge);
+    if (result.success) return { success: true, summary: result.data };
+    return { success: false, error: result.error };
+  } catch {
+    return { success: false, error: "Summary generation failed. Please try again." };
+  }
 }
 
 interface FlashcardsResult {
@@ -38,9 +42,13 @@ export async function generateFlashcardsAction(
   sourceText: string,
   knowledge?: DocumentKnowledge
 ): Promise<FlashcardsResult> {
-  const result = await generateFlashcardsService(sourceText, knowledge);
-  if (result.success) return { success: true, flashcards: result.data };
-  return { success: false, error: result.error };
+  try {
+    const result = await generateFlashcardsService(sourceText, knowledge);
+    if (result.success) return { success: true, flashcards: result.data };
+    return { success: false, error: result.error };
+  } catch {
+    return { success: false, error: "Flashcard generation failed. Please try again." };
+  }
 }
 
 interface StudyGuideResult {
@@ -53,9 +61,13 @@ export async function generateStudyGuideAction(
   sourceText: string,
   knowledge?: DocumentKnowledge
 ): Promise<StudyGuideResult> {
-  const result = await generateStudyGuideService(sourceText, knowledge);
-  if (result.success) return { success: true, studyGuide: result.data };
-  return { success: false, error: result.error };
+  try {
+    const result = await generateStudyGuideService(sourceText, knowledge);
+    if (result.success) return { success: true, studyGuide: result.data };
+    return { success: false, error: result.error };
+  } catch {
+    return { success: false, error: "Study guide generation failed. Please try again." };
+  }
 }
 
 interface GlossaryResult {
@@ -68,7 +80,11 @@ export async function generateGlossaryAction(
   sourceText: string,
   knowledge?: DocumentKnowledge
 ): Promise<GlossaryResult> {
-  const result = await generateGlossaryService(sourceText, knowledge);
-  if (result.success) return { success: true, glossary: result.data };
-  return { success: false, error: result.error };
+  try {
+    const result = await generateGlossaryService(sourceText, knowledge);
+    if (result.success) return { success: true, glossary: result.data };
+    return { success: false, error: result.error };
+  } catch {
+    return { success: false, error: "Glossary generation failed. Please try again." };
+  }
 }
