@@ -41,14 +41,6 @@ export function StudyGuideTab({
     setGenerating(false);
   }, [sourceText, knowledge, onGenerated]);
 
-  if (generating) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-16">
-        <GenerationProgress />
-      </div>
-    );
-  }
-
   const populateFromKnowledge = useCallback(() => {
     if (!knowledge) return;
     const guide: StudyGuideSection[] = [];
@@ -90,6 +82,14 @@ export function StudyGuideTab({
 
     if (guide.length > 0) onGenerated(guide);
   }, [knowledge, onGenerated]);
+
+  if (generating) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
 
   if (sections.length === 0) {
     const hasKnowledge = knowledge && knowledge.concepts.length > 0;

@@ -43,14 +43,6 @@ export function GlossaryTab({
     setGenerating(false);
   }, [sourceText, knowledge, onGenerated]);
 
-  if (generating) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-16">
-        <GenerationProgress />
-      </div>
-    );
-  }
-
   const populateFromKnowledge = useCallback(() => {
     if (!knowledge || knowledge.terms.length === 0) return;
     const glossary: GlossaryTerm[] = knowledge.terms.map((t) => ({
@@ -61,6 +53,14 @@ export function GlossaryTab({
     }));
     onGenerated(glossary);
   }, [knowledge, onGenerated]);
+
+  if (generating) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
 
   if (terms.length === 0) {
     const hasKnowledgeTerms = knowledge && knowledge.terms.length > 0;

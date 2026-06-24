@@ -40,14 +40,6 @@ export function SummaryTab({
     setGenerating(false);
   }, [sourceText, knowledge, onGenerated]);
 
-  if (generating) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-16">
-        <GenerationProgress />
-      </div>
-    );
-  }
-
   const populateFromKnowledge = useCallback(() => {
     if (!knowledge) return;
     const critical = knowledge.concepts.filter((c) => c.importance === "critical");
@@ -72,6 +64,14 @@ export function SummaryTab({
     }
     onGenerated(sections.join("\n\n") || "No concepts extracted.");
   }, [knowledge, onGenerated]);
+
+  if (generating) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
 
   if (!summary) {
     const hasKnowledge = knowledge && knowledge.concepts.length > 0;
