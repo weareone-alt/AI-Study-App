@@ -62,6 +62,15 @@ export function AISettings() {
     ? PROVIDER_OPTIONS
     : PROVIDER_OPTIONS.filter((o) => o.value !== "ollama");
 
+  useEffect(() => {
+    if (provider === "ollama" && !isLocal) {
+      setProvider("groq");
+      const saved = getProviderSettings("groq");
+      setApiKey(saved.apiKey ?? "");
+      setModel(saved.model ?? "");
+    }
+  }, [provider, isLocal]);
+
   const selectedOption = PROVIDER_OPTIONS.find((o) => o.value === provider);
   const requiresKey = selectedOption?.requiresKey ?? false;
   const hasLocalInfo = selectedOption && "localInfo" in selectedOption && !!selectedOption.localInfo;
