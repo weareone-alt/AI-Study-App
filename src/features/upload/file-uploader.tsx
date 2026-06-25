@@ -38,7 +38,10 @@ async function extractTextFromFile(file: File): Promise<string> {
     try {
       const { extractPdfTextClient } = await import("@/lib/extract-pdf-client");
       return await extractPdfTextClient(file);
-    } catch {
+    } catch (clientErr) {
+      if (file.size > 3 * 1024 * 1024) {
+        throw clientErr instanceof Error ? clientErr : new Error("Could not extract text from this PDF.");
+      }
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
