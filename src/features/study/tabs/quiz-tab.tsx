@@ -112,7 +112,7 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
         setPhase("setup");
       }
     },
-    [sourceText, knowledge]
+    [sourceText, knowledge, questionBank, onBankUpdate]
   );
 
   const submitAnswer = useCallback(
