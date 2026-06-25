@@ -13,6 +13,7 @@ import {
   type ProviderConfig,
 } from "@/lib/storage/provider-storage";
 import { testProviderAction, syncProviderAction, getInstalledModelsAction, getRateLimitAction } from "./actions";
+import { parseResetTime } from "@/lib/rate-limit";
 
 type TestStatus = "idle" | "testing" | "success" | "error";
 
@@ -50,7 +51,20 @@ export function AISettings() {
       }
     }
     setLoaded(true);
-    getRateLimitAction().then(setRateLimit).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    function fetchRate() {
+      if (document.hidden) return;
+      getRateLimitAction().then(setRateLimit).catch(() => {});
+    }
+    fetchRate();
+    const interval = setInterval(fetchRate, 15000);
+    document.addEventListener("visibilitychange", fetchRate);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", fetchRate);
+    };
   }, []);
 
   useEffect(() => {
@@ -386,7 +400,7 @@ export function AISettings() {
               {(rateLimit.requestsReset || rateLimit.tokensReset) && (
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Resets in</span>
-                  <span>{rateLimit.tokensReset || rateLimit.requestsReset}</span>
+                  <span>{parseResetTime(rateLimit.tokensReset || rateLimit.requestsReset)}</span>
                 </div>
               )}
               <p className="text-muted-foreground text-[10px]">

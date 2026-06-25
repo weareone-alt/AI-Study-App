@@ -7,7 +7,7 @@ export interface RateDisplay {
   resetIn: string;
 }
 
-function parseResetTime(reset?: string): string {
+export function parseResetTime(reset?: string): string {
   if (!reset) return "";
   let totalSeconds = 0;
   const parts = reset.matchAll(/(\d+(?:\.\d+)?)([a-z]+)/g);
