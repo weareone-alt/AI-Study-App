@@ -95,6 +95,7 @@ export async function generateFlashcardsService(
       const validated = validateStudyPack({
         summary: "",
         flashcards: raw,
+        studyGuide: [],
         glossary: [],
       });
       const normalized = normalizeStudyPack(validated);
@@ -216,6 +217,7 @@ export async function generateGlossaryService(
       const validated = validateStudyPack({
         summary: "",
         flashcards: [],
+        studyGuide: [],
         glossary: raw,
       });
       const normalized = normalizeStudyPack(validated);

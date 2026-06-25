@@ -11,10 +11,10 @@ export function cleanResponse(raw: string): string {
 }
 
 function stripMarkdownFences(text: string): string {
-  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  if (fenceMatch?.[1]) {
-    return fenceMatch[1].trim();
-  }
+  const jsonFence = text.match(/```json\s*([\s\S]*?)```/);
+  if (jsonFence?.[1]) return jsonFence[1].trim();
+  const anyFence = text.match(/```\s*([\s\S]*?)```/);
+  if (anyFence?.[1]) return anyFence[1].trim();
   return text;
 }
 

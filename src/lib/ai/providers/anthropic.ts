@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { AICompletionRequest, AICompletionResponse } from "../ai-types";
 import type { AIProvider } from "../ai-client";
 
-const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
+const DEFAULT_MODEL = "claude-haiku-4-5-latest";
 
 export function createAnthropicProvider(
   apiKey: string,

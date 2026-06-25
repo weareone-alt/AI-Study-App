@@ -33,7 +33,7 @@ export function buildQuizContext(
   if (knowledge.relationships.length > 0) {
     const rels = knowledge.relationships
       .slice(0, 10)
-      .map((r) => `- ${r.from} ${r.type.replaceAll("_", " ")} ${r.to}`)
+      .map((r) => `- ${r.from} ${r.type.replace(/_/g, " ")} ${r.to}`)
       .join("\n");
     parts.push(`\nRELATIONSHIPS (create comparison/cause-effect questions):\n${rels}`);
   }

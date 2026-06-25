@@ -25,7 +25,7 @@ function buildKnowledgeHint(knowledge?: DocumentKnowledge): string {
   if (knowledge.relationships.length > 0) {
     const rels = knowledge.relationships
       .slice(0, 10)
-      .map((r) => `${r.from} ${r.type.replaceAll("_", " ")} ${r.to}`)
+      .map((r) => `${r.from} ${r.type.replace(/_/g, " ")} ${r.to}`)
       .join("; ");
     hint += `\nKNOWN RELATIONSHIPS: ${rels}`;
   }
@@ -46,7 +46,7 @@ function buildKnowledgeHint(knowledge?: DocumentKnowledge): string {
     hint += `\nKNOWN PROCESSES: ${procs}`;
   }
 
-  return hint;
+  return hint + "\n";
 }
 
 export function buildSummaryPrompt(

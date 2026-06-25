@@ -446,10 +446,6 @@ export async function extractDocumentKnowledge(
           parsed.data as Record<string, unknown>
         );
 
-        if (knowledge.terms.length === 0 && knowledge.concepts.length === 0) {
-          throw new Error("No knowledge extracted");
-        }
-
         return knowledge;
       }
 

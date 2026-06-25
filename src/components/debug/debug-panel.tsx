@@ -86,7 +86,7 @@ export function DebugPanel() {
 
     const interval = setInterval(() => {
       setEvents(getRecentEvents(50));
-    }, 750);
+    }, 2000);
 
     return () => clearInterval(interval);
   }, [open]);

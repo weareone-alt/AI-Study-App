@@ -149,6 +149,6 @@ export const PROVIDER_OPTIONS = [
     requiresKey: true,
     description: "Claude models. Paid — requires billing account.",
     keyUrl: "https://console.anthropic.com/settings/keys",
-    defaultModel: "claude-haiku-4-5-20251001",
+    defaultModel: "claude-haiku-4-5-latest",
   },
 ] as const;

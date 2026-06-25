@@ -115,7 +115,7 @@ function ConceptCard({
                 <div className="flex flex-col gap-1">
                   {relatedRelationships.map((r, i) => (
                     <p key={i} className="text-muted-foreground text-xs">
-                      {r.from} → {r.description || r.type.replaceAll("_", " ")}{" "}
+                      {r.from} → {r.description || r.type.replace(/_/g, " ")}{" "}
                       → {r.to}
                     </p>
                   ))}

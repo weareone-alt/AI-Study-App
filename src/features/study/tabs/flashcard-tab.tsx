@@ -140,7 +140,7 @@ export function FlashcardTab({
     );
   }
 
-  const populateFromKnowledge = () => {
+  const populateFromKnowledge = useCallback(() => {
     if (!knowledge || knowledge.terms.length === 0) return;
     const cards: Flashcard[] = knowledge.terms.map((t) => ({
       term: t.term,
@@ -155,7 +155,7 @@ export function FlashcardTab({
     setFlipped(false);
     setShowDetails(false);
     setDifficultyFilter("all");
-  };
+  }, [knowledge, onGenerated]);
 
   if (deck.length === 0) {
     const hasKnowledgeTerms = knowledge && knowledge.terms.length > 0;

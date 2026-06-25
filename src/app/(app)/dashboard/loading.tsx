@@ -10,8 +10,8 @@ export default function DashboardLoading() {
       </div>
       <div>
         <div className="bg-muted mb-4 h-6 w-32 animate-pulse rounded-lg" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {Array.from({ length: 2 }).map((_, i) => (
             <div key={i} className="bg-muted h-32 animate-pulse rounded-xl" />
           ))}
         </div>
