@@ -130,9 +130,10 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
         correct = false;
       } else if (q.type === "short_answer" || q.type === "fill_in_blank") {
         const correctWords = correctText.split(/\s+/).filter((w) => w.length > 0);
+        const userWords = userText.split(/\s+/).filter((w) => w.length > 0);
+        const hasWord = (word: string) => userWords.some((uw) => uw === word || (word.length >= 3 && uw.includes(word)));
         correct = userText === correctText
-          || (correctWords.length <= 3 && correctWords.every((w) => userText.includes(w)))
-          || (correctWords.length > 3 && correctWords.filter((w) => w.length > 3).every((w) => userText.includes(w)));
+          || (correctWords.length > 0 && correctWords.every(hasWord));
       } else {
         correct = userText === correctText;
       }
