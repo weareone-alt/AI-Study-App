@@ -1,269 +1,146 @@
-# Session Summary — June 24-25, 2026
+# Session Summary — June 25, 2026 (Session 2)
 
 ## What Was Done This Session
 
-### 1. AI Provider Settings UI
-Built complete AI provider configuration in Settings:
-- Provider dropdown (Ollama, Groq, Gemini, OpenAI, Anthropic)
-- API key input with show/hide
-- Model override (dropdown for Ollama with installed models, text for cloud)
-- Test connection with spinner (must pass before save)
-- Provider sync: localStorage → server orchestrator on app load
-- Setup prompt on Dashboard/Upload for new users
-- Sidebar shows active provider indicator
+### 1. Milestone 3.2 — Advanced Quiz System (COMPLETE)
+- 6 question strategies: recall, application, comparison, tricky, process, reasoning
+- Scenario/application questions for medium+ difficulty
+- Concept coverage tracking with per-concept scores in results
+- Question bank: save generated questions, instant quiz from bank
+- 3 quiz bugs fixed: try/catch, scoring, stale closure
+- sourceConcept in prompts + validator snake_case fallback
+- Essay self-grading (model answer + "Got It Right" / "Needs Work")
+- Shorter answer requirements: fill_in_blank 1-2 words, short_answer 1-5 words
 
-### 2. Full Codebase Audit — 10+ Bugs Fixed
-- Essay answers always marked incorrect → `includes()` check
-- Empty essay answer marked correct → `length > 0` guard
-- Error swallowed on regeneration in glossary/summary/study-guide tabs
-- Flashcard keyboard shortcuts intercepting button clicks
-- OpenAI provider missing empty response check
-- retry-system using `console.log` instead of debug logger
-- Quiz action missing try/catch
-- Concepts tab using index keys + missing aria-expanded
-- Provider config accepting invalid provider names
-- Dead code removed: `fallbackStudyPack`, `knowledge-mappers.ts`
+### 2. Full System Audit — 78 Bugs Found and Fixed
+Ran 6 parallel audit agents covering every file in the codebase.
 
-### 3. README + Pre-publish
-- Updated README.md with features, providers, setup instructions
-- `.env.example` updated
-- Verified `.gitignore` covers secrets
+#### Phase 1 — CRITICAL (7 fixed)
+- Prompt injection protection (all 5 prompt builders)
+- Response cleaner JSON corruption fix
+- Provider/API key validation
+- Double-dot accept string fix
 
-### 4. Vercel Deployment
-- Deployed to Vercel at `ai-study-app-five.vercel.app`
-- Fixed sidebar showing "Ollama" when no provider configured
-- Fixed `FUNCTION_PAYLOAD_TOO_LARGE` error (was 4.5MB limit)
+#### Phase 2 — HIGH (12 fixed)
+- Ollama num_predict cap raised to 4096
+- OpenAI max_output_tokens added
+- Server action input size limit (500K chars)
+- Landing page false feature claims fixed
+- Dashboard recent packs (real data, not static)
+- Shared navigation config
+- Debug panel clipboard + mobile fixes
+- Glossary validator preserves difficulty/relatedTerms
+- AI constants consolidated (isLocalProvider, getMaxInput, capInput)
+- 9 storage tests added (100 total)
+- Race condition on orchestrator (isolated test provider)
+- Setup prompt updates on window focus
 
-### 5. Client-Side PDF Extraction
-Moved PDF text extraction from server to browser using `pdfjs-dist`:
-- **Before:** PDF file (10MB) → upload to server → crashes on Vercel (4.5MB limit)
-- **After:** PDF file (10MB) → browser extracts text (50KB) → sends text to server
-- DOCX extraction also client-side via `mammoth`
-- TXT/MD read directly via `File.text()`
-- File size limit restored to 50MB
-- Removed unsupported file types (PPT, images) from accepted list
+#### Phase 3 — MEDIUM (26 fixed)
+- PDF 500-page limit
+- Storage validation (provider + study pack)
+- AI retry system deduplication
+- Quiz parser validates array contains question objects
+- Filename escaping in prompts
+- Generation progress: spinner + status messages
+- Upload double-click guard
+- Render-phase setState → useEffect in 4 viewers
+- Accessibility: aria-hidden, ARIA valuemin
+- Glossary term-based keys
+- Download blob URL delayed revocation
+- Dead code removal (icons, types, pdf-parse reference)
 
-### 6. Eight Audit Milestones Implemented
+#### Phase 4 — LOW (33 fixed)
+- replaceAll → replace(/_/g) for browser compat
+- Empty paragraph filtering
+- NaN date sort guard
+- padOptions array mutation fix
+- Deep sanitize in logger
+- Error boundary fallbackHome fix
+- Quiz setup custom count display
+- Anthropic model updated to latest
+- Section service missing studyGuide key
+- Debug panel polling reduced
+- Loading skeleton layout match
+- Dashboard error logging
 
-#### Milestone 0.1 — Knowledge Extraction Tests (27 new tests)
-- `validateKnowledge`: metadata, terms, concepts, relationships, processes, examples, people, questions, commonMistakes
-- `splitIntoChunks`: small text, large text, oversized paragraphs
-- `dedupByKey`: duplicates, case-insensitive, empty array
-- Total tests: 64 → 91
+### 3. Production Readiness Fixes
+- processingRef reset on all error paths
+- Save failure shows error (not false success)
+- Exam mode essays skip self-assessment
+- Import validation (structural checks on all arrays)
+- Empty tab dead-end messages
+- Clipboard error handling
 
-#### Milestone 0.3 — Better Error Messages
-- All service errors include actionable context ("Check your AI provider in Settings")
-- All section-actions wrapped in try/catch
+### 4. iOS PDF Upload Fix
+- pdfjs-dist broken on iOS Safari (worker, structured clone, chunk loading)
+- Added server-side fallback using `unpdf` package
+- Client tries pdfjs-dist first, falls back to server extraction
+- FileReader + CDN worker for client-side attempt
 
-#### Milestone 1.4 — Better Importance/Difficulty Prompts
-- Explicit distribution rules: "DO NOT mark everything as important"
-- Concrete examples: "If you have 10 terms, about 2 critical, 5 important, 3 supporting"
-
-#### Milestone 3.1 — Flashcard Improvements
-- Difficulty filter dropdown (basic/intermediate/advanced)
-- "Quick Cards from Terms" auto-populate from knowledge
-- Filter resets on generate/restart/populate
-
-#### Milestone 3.3 — Glossary Improvements
-- Difficulty badges (color-coded: green/yellow/purple)
-- Related terms display
-- "Quick Glossary" auto-populate from knowledge
-
-#### Milestone 3.4 — Summary Structured by Importance
-- "Quick Summary from Knowledge" button
-- Sections: Key Concepts / Important Topics / Supporting Details / Key People
-
-#### Milestone 3.5 — Study Guide Importance Indicators
-- "Quick Guide from Knowledge" button
-- Sections: Must Know (Critical) / Should Know (Important) / Good to Know (Supporting) / Common Mistakes to Avoid
-
-#### Milestone 10.4 — Export/Import Study Packs
-- Export as JSON file per study pack
-- Import JSON file to restore study pack
-- Import button available in both Library header and empty library state
-
-### 7. Multiple Bug Check Rounds (4 rounds total)
-
-#### Round 1 Bugs Fixed
-- `Filter` imported but never used in flashcard-tab
-- Difficulty filter computed but never used — dropdown had no effect
-- Progress bar used wrong total when filter active
-- Import silently fails on invalid JSON
-
-#### Round 2 Bugs Fixed
-- Arrow keys navigate full deck instead of filtered deck
-- No guard for navigating empty filtered deck
-- Filter not reset when generating/restarting/populating
-- No Import button in empty library state
-
-#### Round 3 — React Hooks Crash Fix
-- `useCallback` for `populateFromKnowledge` was after early return in glossary, summary, study-guide tabs
-- React error: "Rendered fewer hooks than expected"
-- Fixed in all 3 tabs by moving hooks before early returns
-
-#### Round 4 — Full 41-File Audit (3 parallel agents)
-- Quiz normalizer drops valid questions when answer casing differs from options → case-insensitive match
-- Quiz submitAnswer reads stale session from closure → moved branching inside updater, then moved setters outside updater
-- Settings handleTest stuck on "testing" if network fails → try/catch
-- Settings handleSave silently fails → try/catch
-- Study guide `??` fallback skips valid `study_guide` key → explicit `Array.isArray` checks
-- Unhandled promise rejection in provider-sync → `.catch(() => {})`
-- Missing fallback icon for unmapped file categories → `?? FileText`
-- Dead code removed: document-processor.ts, process-pdf.ts, process-docx.ts, process-text.ts, pdf-parse.d.ts
-- Dead fields removed: `progress`, `studyPackId` from UploadedFile
-- Unused loop variables removed in concepts-tab
+### 5. Mobile UI Fixes
+- Tab labels visible on mobile (was hidden)
+- Provider indicator under Settings icon in mobile nav
+- shadcn/tailwind.css inlined (package export broken)
 
 ---
 
 ## Current State
 
 ### Test Results
-- **91 tests** across 15 suites — all passing
+- **100 tests** across 16 suites — all passing
 - Build passes cleanly
 
-### Files Modified/Created This Session
+### Architecture
 ```
-Created:
-  src/lib/extract-pdf-client.ts          — Client-side PDF extraction
-  src/lib/storage/provider-storage.ts    — Provider config localStorage
-  src/app/(app)/settings/actions.ts      — Settings server actions
-  src/app/(app)/settings/ai-settings.tsx — AI Settings UI component
-  src/components/provider-sync.tsx       — Auto-sync provider config
-  src/components/provider-setup-prompt.tsx — Setup prompt for new users
-  tests/knowledge.test.ts               — 27 knowledge extraction tests
-
-Modified:
-  README.md, .env.example, next.config.ts, package.json
-  src/app/(app)/dashboard/page.tsx
-  src/app/(app)/layout.tsx
-  src/app/(app)/settings/page.tsx
-  src/app/(app)/study/actions.ts
-  src/app/(app)/study/section-actions.ts
-  src/app/(app)/upload/page.tsx
-  src/app/(app)/upload/actions.ts
-  src/components/sidebar.tsx
-  src/features/study/study-pack-list.tsx
-  src/features/study/tabs/flashcard-tab.tsx
-  src/features/study/tabs/glossary-tab.tsx
-  src/features/study/tabs/quiz-tab.tsx
-  src/features/study/tabs/summary-tab.tsx
-  src/features/study/tabs/study-guide-tab.tsx
-  src/features/study/tabs/concepts-tab.tsx
-  src/features/upload/file-uploader.tsx
-  src/features/upload/types.ts
-  src/features/upload/utils.ts
-  src/features/upload/file-item.tsx
-  src/lib/ai/ai-types.ts
-  src/lib/ai/knowledge/knowledge-extractor.ts
-  src/lib/ai/knowledge/knowledge-prompt.ts
-  src/lib/ai/orchestrator/ai-orchestrator.ts
-  src/lib/ai/providers/openai.ts
-  src/lib/ai/safety/fallback-data.ts
-  src/lib/ai/safety/retry-system.ts
-  src/lib/ai/services/section-service.ts
-  src/lib/ai/services/quiz-service.ts
-  src/lib/ai/normalize/quiz-normalizer.ts
-
-Deleted:
-  src/lib/document-processor.ts
-  src/lib/process-pdf.ts
-  src/lib/process-docx.ts
-  src/lib/process-text.ts
-  src/lib/ai/knowledge/knowledge-mappers.ts
-  src/types/pdf-parse.d.ts
+Upload (client-side extraction with pdfjs-dist, server fallback with unpdf)
+    ↓
+Knowledge Extraction (AI, one call)
+    ↓
+Study Pack (localStorage)
+    ↓
+Features:
+  Study: Summary, Study Guide, Glossary, Concepts
+  Arena: Quiz (with question bank), Flashcards
 ```
 
-### Git — All Pushed to GitHub
+### Key Files Created This Session
+```
+src/config/navigation.ts        — shared nav config
+src/lib/ai/constants.ts         — shared AI constants
+src/app/(app)/dashboard/recent-packs.tsx — real recent packs
+tests/storage.test.ts           — 9 storage tests
+```
+
+### Git
 Remote: `https://github.com/weareone-alt/AI-Study-App.git`
 Branch: `main`
-Latest commit: `2ce660b`
 
 ### Vercel
-- Auto-deploys on every push to main
-- No env vars needed (provider configured via Settings UI)
-- `serverExternalPackages: ["pdf-parse"]` in next.config.ts (kept for potential future use)
+- Auto-deploys on push
+- Debug panel temporarily enabled on production
+
+### Provider Config
+- Per-provider storage (each provider remembers its own apiKey/model)
+- Flat config cleaned up on read (legacy migration)
 
 ---
 
-## How to Test Every Feature
+## Known Remaining Issues
 
-### Upload
-1. Go to Upload page
-2. Drop a PDF, DOCX, or TXT file (up to 50MB)
-3. Click "Process Files"
-4. Should extract text in browser, then analyze with AI
+### Non-blocking
+- Debug panel enabled on production (disable when done testing)
+- Sidebar provider dot always green (doesn't reflect actual connectivity)
+- Study/Arena pack lists don't refresh cross-tab
+- Render-phase setState in study-pack-list and quiz-tab config loading
 
-### Flashcards
-1. Go to Study > Flashcards tab
-2. Click "Quick Cards from Terms" (instant from knowledge) or "Generate with AI"
-3. Use difficulty filter dropdown to filter by basic/intermediate/advanced
-4. Arrow keys to navigate, Space to flip
-5. Shuffle, Restart, Regenerate buttons
-
-### Quiz
-1. Go to Study > Quiz tab
-2. Configure: question count, difficulty, types, mode (practice/exam)
-3. Click Start Quiz
-4. Answer questions — practice mode shows feedback after each
-
-### Glossary
-1. Go to Study > Glossary tab
-2. Click "Quick Glossary" or "Generate with AI"
-3. See difficulty badges (green/yellow/purple) and related terms
-4. Search to filter
-
-### Summary
-1. Go to Study > Summary tab
-2. Click "Quick Summary from Knowledge" (structured by importance) or "Generate with AI"
-
-### Study Guide
-1. Go to Study > Study Guide tab
-2. Click "Quick Guide from Knowledge" (Must Know / Should Know / Good to Know / Common Mistakes) or "Generate with AI"
-
-### Concepts
-1. Go to Study > Concepts tab
-2. Concepts grouped by importance (Critical / Important / Supporting)
-3. Click to expand — see relationships, examples, common mistakes
-
-### Export/Import
-1. Go to Library
-2. Click "Export" on any study pack → downloads JSON
-3. Click "Import" → select JSON → study pack restored
-4. Works on empty library too (Import button shown)
-
-### Settings
-1. Go to Settings > AI Settings
-2. Select provider, enter API key
-3. Click "Test Connection" — must pass
-4. Click "Save" — sidebar updates with provider name
-
----
-
-## What's Left (Not Done This Session)
-
-### From Audit Report — Long-term Milestones
-- Formula extraction + Formula Sheet tab
-- Exam preparation view
-- AI output quality evaluation
-- Mind map visualization
-- AI Tutor (chat interface)
-- Progress tracking
-- Adaptive learning
-- Background processing
-- AI caching (document hashing)
-- Spaced repetition
-
-### Minor Items
-- `parseStudyPackResponse` in json-parser.ts is dead code (exported, never imported)
-- `clearProviderConfig` in provider-storage.ts is dead code
-- `getLatestStudyPack` in study-pack-storage.ts is dead code
-- Sidebar 2-second polling is wasteful (works but unnecessary)
-- ai-settings useEffect calls `getInstalledModelsAction()` twice on mount when Ollama selected
+### iOS
+- Client-side PDF extraction fails (uses server fallback — working)
+- pdfjs-dist web worker incompatible with iOS Safari + Turbopack
 
 ---
 
 ## Environment
-- Node.js 24.17.0
+- Node.js 26.3.1
 - Next.js 16.2.9 (Turbopack)
 - Windows 11
 - Git user: vtested
