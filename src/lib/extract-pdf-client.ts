@@ -2,6 +2,8 @@ import { GlobalWorkerOptions, getDocument } from "pdfjs-dist";
 
 let workerInitialized = false;
 
+const MAX_PAGES = 500;
+
 function initWorker() {
   if (workerInitialized) return;
   GlobalWorkerOptions.workerSrc = new URL(
@@ -17,9 +19,10 @@ export async function extractPdfTextClient(file: File): Promise<string> {
   try {
     const buffer = await file.arrayBuffer();
     const pdf = await getDocument({ data: buffer }).promise;
+    const pageCount = Math.min(pdf.numPages, MAX_PAGES);
     const pages: string[] = [];
 
-    for (let i = 1; i <= pdf.numPages; i++) {
+    for (let i = 1; i <= pageCount; i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
       const text = content.items
@@ -29,8 +32,16 @@ export async function extractPdfTextClient(file: File): Promise<string> {
       pages.push(text);
     }
 
+    if (pdf.numPages > MAX_PAGES) {
+      pages.push(`\n[Note: Only the first ${MAX_PAGES} of ${pdf.numPages} pages were extracted.]`);
+    }
+
     return pages.join("\n\n");
-  } catch {
-    throw new Error("Could not read this PDF. The file may be corrupted or password-protected.");
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    if (msg.includes("password")) {
+      throw new Error("This PDF is password-protected. Please remove the password and try again.");
+    }
+    throw new Error("Could not read this PDF. The file may be corrupted or in an unsupported format.");
   }
 }

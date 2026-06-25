@@ -71,7 +71,7 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
     a.href = url;
     a.download = `${pack.sourceFilename.replace(/\.[^.]+$/, "")}-study-pack.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, []);
 
   const importPack = useCallback(() => {

@@ -75,7 +75,7 @@ STEP 2 — Extract ALL of them. If you count 20 headings, return 20. If you coun
 Return:
 {
   "metadata": {
-    "title": "${filename.replace(/"/g, "")}",
+    "title": "${filename.replace(/[\\"]/g, "").replace(/[\x00-\x1f]/g, "")}",
     "subject": "main subject",
     "language": "en",
     "pageCount": 0,

@@ -117,8 +117,8 @@ export function GlossaryTab({
         </p>
       ) : (
         <div className="flex flex-col gap-2">
-          {filtered.map((term, i) => (
-            <Card key={i} size="sm">
+          {filtered.map((term) => (
+            <Card key={term.term} size="sm">
               <CardContent>
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-sm font-medium">{term.term}</p>

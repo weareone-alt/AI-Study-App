@@ -598,7 +598,7 @@ function QuizResults({
   const { questions, answers } = session;
   const total = questions.length;
   const correctCount = answers.filter((a) => a.correct).length;
-  const percentage = Math.round((correctCount / total) * 100);
+  const percentage = total > 0 ? Math.round((correctCount / total) * 100) : 0;
   const wrong = answers.filter((a) => !a.correct);
 
   const conceptMap = new Map<string, { total: number; correct: number }>();

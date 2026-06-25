@@ -89,8 +89,11 @@ export function parseQuizResponse(raw: string): ParseResult<QuizShape> {
     const quiz = extractArray(obj, "quiz", "questions", "data");
 
     if (quiz.length === 0) {
-      const firstArray = Object.values(obj).find(Array.isArray);
-      if (firstArray && firstArray.length > 0) {
+      const firstArray = Object.values(obj).find(
+        (v) => Array.isArray(v) && v.length > 0 &&
+          typeof v[0] === "object" && v[0] !== null && "question" in v[0]
+      );
+      if (firstArray && Array.isArray(firstArray)) {
         return success({ quiz: firstArray });
       }
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, FileText, Lightbulb, ScrollText } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { cn } from "@/lib/utils";
@@ -39,15 +39,17 @@ export function StudyView() {
   const [activeTab, setActiveTab] = useState<TabId>("summary");
   const [loaded, setLoaded] = useState(false);
 
-  if (mounted && !loaded) {
-    const allPacks = getStudyPacks();
-    setPacks(allPacks);
-    if (allPacks.length > 0) {
-      setSelectedId(allPacks[0]!.id);
-      setPack(getStudyPack(allPacks[0]!.id));
+  useEffect(() => {
+    if (mounted && !loaded) {
+      const allPacks = getStudyPacks();
+      setPacks(allPacks);
+      if (allPacks.length > 0) {
+        setSelectedId(allPacks[0]!.id);
+        setPack(getStudyPack(allPacks[0]!.id));
+      }
+      setLoaded(true);
     }
-    setLoaded(true);
-  }
+  }, [mounted, loaded]);
 
   const handleSelect = useCallback((id: string) => {
     setSelectedId(id);

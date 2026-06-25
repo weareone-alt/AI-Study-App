@@ -16,13 +16,23 @@ function readPacks(): StudyPack[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is StudyPack =>
-        typeof item === "object" &&
-        item !== null &&
-        typeof item.id === "string" &&
-        typeof item.generatedAt === "string"
-    );
+    return parsed
+      .filter(
+        (item): item is StudyPack =>
+          typeof item === "object" &&
+          item !== null &&
+          typeof item.id === "string" &&
+          typeof item.generatedAt === "string"
+      )
+      .map((pack) => ({
+        ...pack,
+        sourceText: typeof pack.sourceText === "string" ? pack.sourceText : "",
+        summary: typeof pack.summary === "string" ? pack.summary : "",
+        flashcards: Array.isArray(pack.flashcards) ? pack.flashcards : [],
+        quiz: Array.isArray(pack.quiz) ? pack.quiz : [],
+        studyGuide: Array.isArray(pack.studyGuide) ? pack.studyGuide : [],
+        glossary: Array.isArray(pack.glossary) ? pack.glossary : [],
+      }));
   } catch {
     return [];
   }

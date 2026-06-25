@@ -23,7 +23,9 @@ function readPerProviderSettings(): ProviderSettings {
   try {
     const raw = localStorage.getItem(PROVIDER_SETTINGS_KEY);
     if (!raw) return {};
-    return JSON.parse(raw) as ProviderSettings;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+    return parsed as ProviderSettings;
   } catch {
     return {};
   }

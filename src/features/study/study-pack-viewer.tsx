@@ -8,7 +8,7 @@ import {
   ScrollText,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { EmptyState } from "@/components/empty-state";
@@ -42,10 +42,12 @@ export function StudyPackViewer({ packId }: { packId: string }) {
   const [pack, setPack] = useState<StudyPack | null>(null);
   const [loaded, setLoaded] = useState(false);
 
-  if (mounted && !loaded) {
-    setPack(getStudyPack(packId));
-    setLoaded(true);
-  }
+  useEffect(() => {
+    if (mounted && !loaded) {
+      setPack(getStudyPack(packId));
+      setLoaded(true);
+    }
+  }, [mounted, loaded, packId]);
 
   const updatePack = useCallback((updates: Partial<StudyPack>) => {
     setPack((prev) => {

@@ -293,7 +293,7 @@ export function FlashcardTab({
           style={{ width: `${activeTotal > 0 ? ((index + 1) / activeTotal) * 100 : 0}%` }}
           role="progressbar"
           aria-valuenow={activeTotal > 0 ? index + 1 : 0}
-          aria-valuemin={1}
+          aria-valuemin={0}
           aria-valuemax={activeTotal || 1}
           aria-label="Flashcard progress"
         />

@@ -4,7 +4,6 @@ import { isLocalProvider, getMaxInput } from "../constants";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseJSON } from "../parser/json-parser";
 import { withRetry } from "../safety/retry-system";
-import { withTimeout } from "../safety/timeout-handler";
 import { logAIEvent, logError } from "@/lib/debug";
 
 function getTimeoutMs(): number {
@@ -395,16 +394,14 @@ async function extractChunk(
 ): Promise<DocumentKnowledge> {
   const prompt = buildKnowledgeExtractionPrompt(chunkText, filename, isLocalProvider());
   const orchestrator = getOrchestrator();
-  const response = await withTimeout(
-    orchestrator.complete({
-      systemPrompt: prompt.system,
-      userPrompt: prompt.user,
-      maxTokens: getMaxTokens(),
-      label: `knowledge-chunk-${chunkIndex + 1}/${totalChunks}`,
-    }),
-    getTimeoutMs(),
-    `KnowledgeChunk${chunkIndex + 1}`
-  );
+  const response = await orchestrator.complete({
+    systemPrompt: prompt.system,
+    userPrompt: prompt.user,
+    maxTokens: getMaxTokens(),
+    timeoutMs: getTimeoutMs(),
+    maxRetries: 0,
+    label: `knowledge-chunk-${chunkIndex + 1}/${totalChunks}`,
+  });
   const parsed = parseJSON(response.text);
   if (!parsed.ok) throw new Error(`Parse failed for chunk ${chunkIndex + 1}`);
   return validateKnowledge(parsed.data as Record<string, unknown>);
@@ -435,16 +432,14 @@ export async function extractDocumentKnowledge(
       if (!isLargeDocument) {
         const prompt = buildKnowledgeExtractionPrompt(trimmed, filename, isLocalProvider());
         const orchestrator = getOrchestrator();
-        const response = await withTimeout(
-          orchestrator.complete({
-            systemPrompt: prompt.system,
-            userPrompt: prompt.user,
-            maxTokens: getMaxTokens(),
-            label: "knowledge-extraction",
-          }),
-          getTimeoutMs(),
-          "KnowledgeExtraction"
-        );
+        const response = await orchestrator.complete({
+          systemPrompt: prompt.system,
+          userPrompt: prompt.user,
+          maxTokens: getMaxTokens(),
+          timeoutMs: getTimeoutMs(),
+          maxRetries: 0,
+          label: "knowledge-extraction",
+        });
         const parsed = parseJSON(response.text);
         if (!parsed.ok) throw new Error("Parse failed");
         const knowledge = validateKnowledge(

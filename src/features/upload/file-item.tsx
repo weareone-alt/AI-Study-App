@@ -1,11 +1,9 @@
 import {
   AlertCircle,
   CheckCircle,
-  FileImage,
   FileText,
   FileType,
   Loader2,
-  Presentation,
   X,
 } from "lucide-react";
 
@@ -23,8 +21,6 @@ interface FileItemProps {
 const iconByCategory = {
   text: FileText,
   word: FileType,
-  presentation: Presentation,
-  image: FileImage,
 } as const;
 
 export function FileItem({ file, onRemove }: FileItemProps) {

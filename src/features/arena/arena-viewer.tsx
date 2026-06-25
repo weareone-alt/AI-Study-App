@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Brain, ListChecks } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { EmptyState } from "@/components/empty-state";
@@ -28,10 +28,12 @@ export function ArenaViewer({ packId }: { packId: string }) {
   const [pack, setPack] = useState<StudyPack | null>(null);
   const [loaded, setLoaded] = useState(false);
 
-  if (mounted && !loaded) {
-    setPack(getStudyPack(packId));
-    setLoaded(true);
-  }
+  useEffect(() => {
+    if (mounted && !loaded) {
+      setPack(getStudyPack(packId));
+      setLoaded(true);
+    }
+  }, [mounted, loaded, packId]);
 
   const onFlashcardsGenerated = useCallback(
     (flashcards: Flashcard[]) => {

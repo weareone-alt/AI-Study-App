@@ -62,6 +62,7 @@ export function FileUploader() {
   const [savedPackId, setSavedPackId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
+  const processingRef = useRef(false);
 
   const addFiles = useCallback(
     (newFiles: FileList | null) => {
@@ -90,9 +91,11 @@ export function FileUploader() {
   }, []);
 
   const processFiles = useCallback(() => {
+    if (processingRef.current) return;
     const toProcess = files.filter(canProcess);
     if (toProcess.length === 0) return;
 
+    processingRef.current = true;
     setPhase("processing");
     setErrorMsg(undefined);
 
