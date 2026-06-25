@@ -57,13 +57,18 @@ export function ProviderStatus() {
 
   useEffect(() => {
     function checkRateLimit() {
+      if (document.hidden) return;
       getRateLimitAction()
         .then((rl) => setRate(computeRateDisplay(rl)))
         .catch(() => {});
     }
     checkRateLimit();
-    const interval = setInterval(checkRateLimit, 30000);
-    return () => clearInterval(interval);
+    const interval = setInterval(checkRateLimit, 60000);
+    document.addEventListener("visibilitychange", checkRateLimit);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", checkRateLimit);
+    };
   }, []);
 
   function clampToViewport(x: number, y: number) {
@@ -96,7 +101,9 @@ export function ProviderStatus() {
     if (!dragMoved.current) router.push("/settings");
   }
 
-  if (!label || !pos) return null;
+  const config = typeof window !== "undefined" ? getProviderConfig() : null;
+  const isLocal = config?.provider === "ollama";
+  if (!label || !pos || isLocal) return null;
 
   return (
     <div

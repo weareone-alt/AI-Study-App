@@ -40,13 +40,18 @@ export function Sidebar() {
 
   useEffect(() => {
     function checkRate() {
+      if (document.hidden) return;
       getRateLimitAction()
         .then((rl) => setRate(computeRateDisplay(rl)))
         .catch(() => {});
     }
     checkRate();
-    const interval = setInterval(checkRate, 30000);
-    return () => clearInterval(interval);
+    const interval = setInterval(checkRate, 60000);
+    document.addEventListener("visibilitychange", checkRate);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", checkRate);
+    };
   }, []);
 
   return (
@@ -126,15 +131,20 @@ export function Sidebar() {
             title={`${providerLabel}${rate.detail ? ` — ${rate.detail}` : ""}`}
           >
             <Bot className="size-3.5 shrink-0" />
-            <span className={cn("size-1.5 shrink-0 rounded-full", rate.dotColor)} />
+            <span className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              providerLabel.includes("Ollama") ? "bg-blue-400" : rate.dotColor
+            )} />
             {!collapsed && (
               <span className="flex min-w-0 flex-col">
                 <span className="truncate">{providerLabel}</span>
-                {rate.detail && (
+                {providerLabel.includes("Ollama") ? (
+                  <span className="text-[10px] opacity-70">Local</span>
+                ) : rate.detail ? (
                   <span className="text-[10px] opacity-70">
                     {rate.detail}{rate.resetIn ? ` · ${rate.resetIn}` : ""}
                   </span>
-                )}
+                ) : null}
               </span>
             )}
           </Link>
