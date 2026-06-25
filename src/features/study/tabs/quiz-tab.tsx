@@ -76,22 +76,27 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
         },
       });
 
-      const quizText = buildQuizContext(sourceText, knowledge);
-      const result = await generateQuizAction(quizText, config);
+      try {
+        const quizText = buildQuizContext(sourceText, knowledge);
+        const result = await generateQuizAction(quizText, config);
 
-      if (result.success && result.questions && result.questions.length > 0) {
-        setSession({
-          questions: result.questions,
-          config,
-          currentIndex: 0,
-          answers: [],
-          completed: false,
-        });
-        setPhase("answering");
-        setSelectedAnswer(null);
-        setTextAnswer("");
-      } else {
-        setGenError(result.error ?? "Failed to generate quiz.");
+        if (result.success && result.questions && result.questions.length > 0) {
+          setSession({
+            questions: result.questions,
+            config,
+            currentIndex: 0,
+            answers: [],
+            completed: false,
+          });
+          setPhase("answering");
+          setSelectedAnswer(null);
+          setTextAnswer("");
+        } else {
+          setGenError(result.error ?? "Failed to generate quiz.");
+          setPhase("setup");
+        }
+      } catch {
+        setGenError("Quiz generation failed. Check your AI provider in Settings.");
         setPhase("setup");
       }
     },
@@ -106,38 +111,49 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
 
       const userText = answer.trim().toLowerCase();
       const correctText = q.correctAnswer.trim().toLowerCase();
-      const isTextType = q.type === "essay" || q.type === "short_answer" || q.type === "fill_in_blank";
-      const correct = userText.length > 0 && (isTextType
-        ? userText.includes(correctText) || correctText.includes(userText)
-        : userText === correctText);
-
-      const isPractice = session.config.mode === "practice";
-      const isLast = session.currentIndex + 1 >= session.questions.length;
+      let correct = false;
+      if (userText.length === 0) {
+        correct = false;
+      } else if (q.type === "essay") {
+        const keywords = correctText.split(/\s+/).filter((w) => w.length > 3);
+        const matchCount = keywords.filter((w) => userText.includes(w)).length;
+        correct = keywords.length > 0 && matchCount / keywords.length >= 0.4;
+      } else if (q.type === "short_answer" || q.type === "fill_in_blank") {
+        const userWords = userText.split(/\s+/).filter((w) => w.length > 0);
+        const correctWords = correctText.split(/\s+/).filter((w) => w.length > 0);
+        correct = userText === correctText
+          || (correctWords.length <= 3 && userWords.some((w) => w === correctText || correctText === w))
+          || (correctWords.length > 3 && correctWords.filter((w) => w.length > 3).every((w) => userText.includes(w)));
+      } else {
+        correct = userText === correctText;
+      }
 
       setSelectedAnswer(answer);
+
+      let nextPhase: Phase = "answering";
       setSession((s) => {
         if (!s) return s;
         const newAnswers = [
           ...s.answers,
           { questionIndex: s.currentIndex, userAnswer: answer, correct },
         ];
+        const practiceMode = s.config.mode === "practice";
+        const lastQuestion = s.currentIndex + 1 >= s.questions.length;
 
-        if (isPractice) {
+        if (practiceMode) {
+          nextPhase = "answered";
           return { ...s, answers: newAnswers };
         }
-
-        if (isLast) {
+        if (lastQuestion) {
+          nextPhase = "results";
           return { ...s, answers: newAnswers, completed: true };
         }
-
+        nextPhase = "answering";
         return { ...s, answers: newAnswers, currentIndex: s.currentIndex + 1 };
       });
 
-      if (isPractice) {
-        setPhase("answered");
-      } else if (isLast) {
-        setPhase("results");
-      } else {
+      setPhase(nextPhase);
+      if (nextPhase === "answering") {
         setSelectedAnswer(null);
         setTextAnswer("");
       }
