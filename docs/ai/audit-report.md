@@ -283,20 +283,22 @@ On-Demand AI Generation:
 **What exists:**
 - 5 question types: multiple choice, true/false, short answer, fill in blank, essay
 - Difficulty: easy / medium / hard / expert
-- Question count: 5 / 10 / 20
+- Question count: 5 / 10 / 20 / custom (1-50)
 - Quiz modes: practice (feedback after each) / exam (results at end)
 - Full quiz setup UI
 - Answer validation, retry wrong answers, score percentage, incorrect answer review
-- Quiz context enriched with knowledge concepts and terms
+- Quiz context enriched with all knowledge categories (concepts, terms, relationships, common mistakes, processes, examples)
+- ✅ 6 question strategies: recall, application, comparison, tricky, process, reasoning
+- ✅ Scenario/application questions for medium+ difficulty (at least half non-recall)
+- ✅ Quiz bugs fixed: try/catch on generation, improved text scoring, stale closure fix
 
 **Missing:**
-- No scenario/application questions
 - No concept coverage tracking
 - No question bank concept
 
-**Risk:** Low — prompt improvements only.
+**Risk:** Low.
 
-**Recommendation:** Improve — enhance quiz prompt to use more knowledge categories.
+**Recommendation:** Build concept coverage tracking and question bank next.
 
 ---
 
