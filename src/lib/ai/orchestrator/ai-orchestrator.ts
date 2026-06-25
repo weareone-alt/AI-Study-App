@@ -47,6 +47,7 @@ export class AIOrchestrator {
       this.dynamicConfig?.model !== config.model
     ) {
       this.provider = null;
+      this.lastRateLimit = null;
       this.dynamicConfig = config;
     }
   }

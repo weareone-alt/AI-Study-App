@@ -9,14 +9,22 @@ export interface RateDisplay {
 
 function parseResetTime(reset?: string): string {
   if (!reset) return "";
-  const match = reset.match(/(\d+(\.\d+)?)([a-z]+)/);
-  if (!match) return reset;
-  const value = parseFloat(match[1]!);
-  const unit = match[3];
-  if (unit === "ms") return value > 1000 ? `${Math.ceil(value / 1000)}s` : "<1s";
-  if (unit === "s") return `${Math.ceil(value)}s`;
-  if (unit === "m") return `${Math.ceil(value)}m`;
-  return reset;
+  let totalSeconds = 0;
+  const parts = reset.matchAll(/(\d+(?:\.\d+)?)([a-z]+)/g);
+  for (const match of parts) {
+    const value = parseFloat(match[1]!);
+    const unit = match[2];
+    if (unit === "ms") totalSeconds += value / 1000;
+    else if (unit === "s") totalSeconds += value;
+    else if (unit === "m") totalSeconds += value * 60;
+    else if (unit === "h") totalSeconds += value * 3600;
+  }
+  if (totalSeconds === 0) return reset;
+  if (totalSeconds < 1) return "<1s";
+  if (totalSeconds < 60) return `${Math.ceil(totalSeconds)}s`;
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = Math.ceil(totalSeconds % 60);
+  return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
 }
 
 export function computeRateDisplay(rl: {
