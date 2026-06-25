@@ -11,8 +11,16 @@ export function ProviderSetupPrompt() {
   const [needsSetup, setNeedsSetup] = useState(false);
 
   useEffect(() => {
-    const config = getProviderConfig();
-    setNeedsSetup(!config);
+    function check() {
+      setNeedsSetup(!getProviderConfig());
+    }
+    check();
+
+    function onFocus() {
+      check();
+    }
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, []);
 
   if (!needsSetup) return null;
