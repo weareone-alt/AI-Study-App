@@ -1,7 +1,7 @@
 "use client";
 
 import { Brain, ListChecks } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { cn } from "@/lib/utils";
@@ -21,23 +21,13 @@ type TabId = (typeof tabs)[number]["id"];
 
 export function ArenaView() {
   const mounted = useMounted();
-  const [packs, setPacks] = useState<StudyPack[]>([]);
-  const [selectedId, setSelectedId] = useState<string>("");
-  const [pack, setPack] = useState<StudyPack | null>(null);
+  const [packs] = useState<StudyPack[]>(() =>
+    typeof window !== "undefined" ? getStudyPacks() : []
+  );
+  const firstId = packs[0]?.id ?? "";
+  const [selectedId, setSelectedId] = useState(firstId);
+  const [pack, setPack] = useState<StudyPack | null>(packs[0] ?? null);
   const [activeTab, setActiveTab] = useState<TabId>("quiz");
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (mounted && !loaded) {
-      const allPacks = getStudyPacks();
-      setPacks(allPacks);
-      if (allPacks.length > 0) {
-        setSelectedId(allPacks[0]!.id);
-        setPack(getStudyPack(allPacks[0]!.id));
-      }
-      setLoaded(true);
-    }
-  }, [mounted, loaded]);
 
   const handleSelect = useCallback((id: string) => {
     setSelectedId(id);
@@ -69,7 +59,7 @@ export function ArenaView() {
     []
   );
 
-  if (!mounted || !loaded) return null;
+  if (!mounted) return null;
 
   if (packs.length === 0) {
     return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, FileText, Lightbulb, ScrollText } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { cn } from "@/lib/utils";
@@ -33,23 +33,13 @@ type TabId = (typeof tabs)[number]["id"];
 
 export function StudyView() {
   const mounted = useMounted();
-  const [packs, setPacks] = useState<StudyPack[]>([]);
-  const [selectedId, setSelectedId] = useState<string>("");
-  const [pack, setPack] = useState<StudyPack | null>(null);
+  const [packs] = useState<StudyPack[]>(() =>
+    typeof window !== "undefined" ? getStudyPacks() : []
+  );
+  const firstId = packs[0]?.id ?? "";
+  const [selectedId, setSelectedId] = useState(firstId);
+  const [pack, setPack] = useState<StudyPack | null>(packs[0] ?? null);
   const [activeTab, setActiveTab] = useState<TabId>("summary");
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (mounted && !loaded) {
-      const allPacks = getStudyPacks();
-      setPacks(allPacks);
-      if (allPacks.length > 0) {
-        setSelectedId(allPacks[0]!.id);
-        setPack(getStudyPack(allPacks[0]!.id));
-      }
-      setLoaded(true);
-    }
-  }, [mounted, loaded]);
 
   const handleSelect = useCallback((id: string) => {
     setSelectedId(id);
@@ -81,7 +71,7 @@ export function StudyView() {
     [updatePack]
   );
 
-  if (!mounted || !loaded) return null;
+  if (!mounted) return null;
 
   if (packs.length === 0) {
     return (

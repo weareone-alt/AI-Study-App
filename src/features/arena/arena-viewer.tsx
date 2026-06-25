@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Brain, ListChecks } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { EmptyState } from "@/components/empty-state";
@@ -25,15 +25,9 @@ type TabId = (typeof tabs)[number]["id"];
 export function ArenaViewer({ packId }: { packId: string }) {
   const mounted = useMounted();
   const [activeTab, setActiveTab] = useState<TabId>("quiz");
-  const [pack, setPack] = useState<StudyPack | null>(null);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (mounted && !loaded) {
-      setPack(getStudyPack(packId));
-      setLoaded(true);
-    }
-  }, [mounted, loaded, packId]);
+  const [pack, setPack] = useState<StudyPack | null>(() =>
+    typeof window !== "undefined" ? getStudyPack(packId) : null
+  );
 
   const onFlashcardsGenerated = useCallback(
     (flashcards: Flashcard[]) => {

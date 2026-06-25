@@ -8,7 +8,7 @@ import {
   ScrollText,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ErrorBoundary } from "@/components/error-boundary";
 import { EmptyState } from "@/components/empty-state";
@@ -39,15 +39,9 @@ type TabId = (typeof tabs)[number]["id"];
 export function StudyPackViewer({ packId }: { packId: string }) {
   const mounted = useMounted();
   const [activeTab, setActiveTab] = useState<TabId>("summary");
-  const [pack, setPack] = useState<StudyPack | null>(null);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (mounted && !loaded) {
-      setPack(getStudyPack(packId));
-      setLoaded(true);
-    }
-  }, [mounted, loaded, packId]);
+  const [pack, setPack] = useState<StudyPack | null>(() =>
+    typeof window !== "undefined" ? getStudyPack(packId) : null
+  );
 
   const updatePack = useCallback((updates: Partial<StudyPack>) => {
     setPack((prev) => {
