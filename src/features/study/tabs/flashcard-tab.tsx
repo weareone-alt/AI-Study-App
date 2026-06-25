@@ -134,14 +134,6 @@ export function FlashcardTab({
     return () => window.removeEventListener("keydown", handleKey);
   }, [prev, next, flip]);
 
-  if (generating) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-16">
-        <GenerationProgress />
-      </div>
-    );
-  }
-
   const populateFromKnowledge = useCallback(() => {
     if (!knowledge || knowledge.terms.length === 0) return;
     const cards: Flashcard[] = knowledge.terms.map((t) => ({
@@ -158,6 +150,14 @@ export function FlashcardTab({
     setShowDetails(false);
     setDifficultyFilter("all");
   }, [knowledge, onGenerated]);
+
+  if (generating) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-16">
+        <GenerationProgress />
+      </div>
+    );
+  }
 
   if (deck.length === 0) {
     const hasKnowledgeTerms = knowledge && knowledge.terms.length > 0;
