@@ -33,7 +33,13 @@ export function AISettings() {
     if (config) {
       setProvider(config.provider);
       setApiKey(config.apiKey ?? "");
-      setModel(config.model ?? "");
+      const savedModel = config.model ?? "";
+      if (config.provider === "ollama" && !savedModel) {
+        const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
+        setModel(ollamaOption?.defaultModel ?? "");
+      } else {
+        setModel(savedModel);
+      }
     }
     setLoaded(true);
   }, []);
@@ -41,12 +47,8 @@ export function AISettings() {
   useEffect(() => {
     if (provider === "ollama") {
       getInstalledModelsAction().then(setInstalledModels);
-      if (!model) {
-        const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
-        if (ollamaOption) setModel(ollamaOption.defaultModel);
-      }
     }
-  }, [provider, model]);
+  }, [provider]);
 
   const selectedOption = PROVIDER_OPTIONS.find((o) => o.value === provider);
   const requiresKey = selectedOption?.requiresKey ?? false;
@@ -113,7 +115,13 @@ export function AISettings() {
                 const saved = getProviderSettings(next);
                 setProvider(next);
                 setApiKey(saved.apiKey ?? "");
-                setModel(saved.model ?? "");
+                const savedModel = saved.model ?? "";
+                if (next === "ollama" && !savedModel) {
+                  const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
+                  setModel(ollamaOption?.defaultModel ?? "");
+                } else {
+                  setModel(savedModel);
+                }
                 setTestStatus("idle");
                 setTestMessage("");
                 setSaved(false);
@@ -246,7 +254,7 @@ export function AISettings() {
             {hasLocalInfo && selectedOption && "localInfo" in selectedOption ? (
               <select
                 id="model"
-                value={model || selectedOption.defaultModel}
+                value={model}
                 onChange={(e) => {
                   setModel(e.target.value);
                   setTestStatus("idle");
