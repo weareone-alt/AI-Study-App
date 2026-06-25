@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   getProviderConfig,
+  getProviderSettings,
   saveProviderConfig,
   PROVIDER_OPTIONS,
   type ProviderConfig,
@@ -32,15 +33,7 @@ export function AISettings() {
     if (config) {
       setProvider(config.provider);
       setApiKey(config.apiKey ?? "");
-
-      const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
-      const ollamaModels: string[] = ollamaOption?.localInfo?.models.map((m) => m.name) ?? [];
-      const savedModel = config.model ?? "";
-      if (config.provider !== "ollama" && ollamaModels.includes(savedModel)) {
-        setModel("");
-      } else {
-        setModel(savedModel);
-      }
+      setModel(config.model ?? "");
     }
     setLoaded(true);
   }, []);
@@ -116,8 +109,11 @@ export function AISettings() {
               id="provider"
               value={provider}
               onChange={(e) => {
-                setProvider(e.target.value as ProviderConfig["provider"]);
-                setModel("");
+                const next = e.target.value as ProviderConfig["provider"];
+                const saved = getProviderSettings(next);
+                setProvider(next);
+                setApiKey(saved.apiKey ?? "");
+                setModel(saved.model ?? "");
                 setTestStatus("idle");
                 setTestMessage("");
                 setSaved(false);

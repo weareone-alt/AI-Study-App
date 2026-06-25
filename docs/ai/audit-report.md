@@ -7,7 +7,7 @@ Upload (file-uploader.tsx)
     ↓
 File Validation (upload/actions.ts — type, size, extension)
     ↓
-Text Extraction (document-processor.ts → process-pdf/docx/text)
+Client-Side Text Extraction (extract-pdf-client.ts → pdfjs-dist / mammoth / File.text())
     ↓
 Knowledge Extraction (knowledge-extractor.ts → knowledge-prompt.ts)
     ↓
@@ -16,11 +16,11 @@ Validation + Normalization (knowledge-extractor.ts → validateKnowledge)
 Storage (study-pack-storage.ts → localStorage)
     ↓
 UI Consumption
-    ├── Study View → Summary / Study Guide / Glossary / Concepts (generate on demand, knowledge-enriched)
-    ├── Study View → Flashcards (generate on demand with AI, knowledge-enriched prompts)
+    ├── Study View → Summary / Study Guide / Glossary / Flashcards (instant from knowledge OR generate with AI)
     ├── Study View → Quiz (on-demand AI generation, knowledge-enriched context)
+    ├── Study View → Concepts (grouped by importance from knowledge)
     ├── Arena View → all features available side-by-side with document
-    └── Library → file picker for Study/Arena
+    └── Library → file picker, Export/Import study packs (JSON)
 
 On-Demand AI Generation:
     Server Action → Service (section-service / quiz-service)
@@ -38,29 +38,28 @@ On-Demand AI Generation:
 
 ### Milestone 0.1 — Complete Testing Foundation
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete (for current scope)**
 
 **What exists:**
-- 4 test files in `tests/`: `parser.test.ts`, `validator.test.ts`, `normalizer.test.ts`, `quiz-service.test.ts`
-- Test command exists: `npx tsx --test tests/**/*.test.ts`
+- 5 test files in `tests/`: `parser.test.ts`, `validator.test.ts`, `normalizer.test.ts`, `quiz-service.test.ts`, `knowledge.test.ts`
+- Test command: `npx tsx --test tests/**/*.test.ts`
 - Uses `node:test` + `node:assert` (no external test framework)
-- 64 tests total across 11 suites
+- **91 tests total across 15 suites — all passing**
 - Parser tests: 12 tests covering response cleaner + JSON parser + study pack parser + quiz parser
 - Validator tests: 20 tests covering quiz validation (MC, TF, short answer, type aliases, answer resolution, numeric/letter fallback) + study pack validation
 - Normalizer tests: 12 tests covering quiz normalization + study pack normalization
 - Quiz service pipeline tests: 12 tests simulating validate → normalize → filter → slice pipeline with mocked data
+- Knowledge extraction tests: 27 tests covering `validateKnowledge` (metadata, terms, concepts, relationships, processes, examples, people, questions, commonMistakes), `splitIntoChunks`, `dedupByKey`
 
 **Missing:**
-- Knowledge extraction tests — no tests for `knowledge-extractor.ts`, `knowledge-prompt.ts`, or `validateKnowledge()`
 - Storage tests — no tests for `study-pack-storage.ts` (save/load/delete/old-format compatibility)
-- Document processing tests — no tests for `process-pdf.ts`, `process-docx.ts`, `process-text.ts`
 - Upload action tests — no tests for file validation in `upload/actions.ts`
 - AI service mocking — quiz-service.test.ts simulates the pipeline but never mocks the orchestrator; section-service.ts has zero tests
-- Edge cases — no tests for empty files, corrupted PDFs, oversized inputs, truncated AI responses with knowledge extraction
+- Edge cases — no tests for empty files, oversized inputs, truncated AI responses
 
-**Risk:** Low — adding tests doesn't change existing code.
+**Risk:** Low.
 
-**Recommendation:** Improve — the foundation exists, but knowledge extraction and storage are untested.
+**Recommendation:** Leave as is for now — critical pipelines are tested. Storage and upload tests can come later.
 
 ---
 
@@ -90,7 +89,7 @@ On-Demand AI Generation:
 
 ### Milestone 0.3 — Error Recovery System
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete (for current scope)**
 
 **What exists:**
 - `ErrorBoundary` component with error ID, retry button, return home, dev-mode stack trace, structured logging
@@ -100,16 +99,18 @@ On-Demand AI Generation:
 - Knowledge extraction retries with `emptyKnowledge()` fallback — upload succeeds even if extraction fails
 - Quiz/section generation return `ServiceResult` with error messages, UI shows error + regenerate option
 - Storage operations wrapped in try/catch with silent failure
+- All service errors include actionable context ("Check your AI provider in Settings")
+- All section-actions wrapped in try/catch
+- Settings handleTest and handleSave wrapped in try/catch
 
 **Missing:**
 - No retry on upload file processing failure (only on knowledge extraction)
 - No "improved prompt" retry strategy — just retries the same prompt
-- Incomplete error messages: some errors show generic "Failed to generate" without actionable context
 - No detection of corrupted/incomplete study packs in storage
 
 **Risk:** Low.
 
-**Recommendation:** Improve — error recovery works for common paths but edge cases are unprotected.
+**Recommendation:** Leave as is — all user-facing errors now have actionable messages.
 
 ---
 
@@ -178,7 +179,7 @@ On-Demand AI Generation:
 
 ### Milestone 1.4 — Knowledge Quality Improvement
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete (for current scope)**
 
 **What exists:**
 - `ImportanceLevel`: critical / important / supporting — on concepts, terms, people
@@ -186,16 +187,17 @@ On-Demand AI Generation:
 - `LearningType`: memorize / understand / apply / calculate — on concepts
 - `prerequisites` and `relatedConcepts` on ExtractedConcept
 - Concepts Tab groups by importance level with color-coded badges
+- Extraction prompts include explicit distribution rules: "DO NOT mark everything as important"
+- Concrete examples in prompt: "If you have 10 terms, about 2 critical, 5 important, 3 supporting"
 
 **Missing:**
 - No quality scoring of extracted knowledge
 - No document type classification
 - No keyword extraction as a separate field
-- Extraction prompt doesn't emphasize importance/difficulty strongly — AI often defaults everything to "important" / "intermediate"
 
-**Risk:** Low — prompt changes only.
+**Risk:** None.
 
-**Recommendation:** Improve — better prompts for importance/difficulty classification, add document type to metadata.
+**Recommendation:** Leave as is — prompt improvements reduce uniform defaults. Quality scoring is Phase 4.
 
 ---
 
@@ -205,21 +207,21 @@ On-Demand AI Generation:
 
 ### Milestone 2.1 — Generator Architecture
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete**
 
 **What exists:**
 - `section-service.ts` — 4 generators: summary, flashcards, study guide, glossary
 - `quiz-service.ts` — quiz generator
 - Each accepts optional `DocumentKnowledge`
 - Each uses the validate → normalize pipeline
+- Flashcards, glossary, summary, study guide all have "Quick" auto-populate from knowledge (zero AI calls)
 
 **Missing:**
 - No shared generator base class or pattern — each function repeats the same orchestrator → parse → validate → normalize pipeline
-- Flashcard generator doesn't consume knowledge for auto-population
 
-**Risk:** Medium — refactoring the services could introduce bugs.
+**Risk:** Low — the repetition is manageable at this scale.
 
-**Recommendation:** Improve incrementally — don't refactor directory structure, but make flashcards consume knowledge.
+**Recommendation:** Leave as is — the pattern works and all features consume knowledge.
 
 ---
 
@@ -234,11 +236,11 @@ On-Demand AI Generation:
 - Quiz enriches context with knowledge concepts/terms
 - "Regenerate with AI" available as optional enhancement
 
-**Missing:** Flashcard tab doesn't auto-populate from knowledge.
+**Missing:** Nothing — all features auto-populate from knowledge.
 
 **Risk:** None.
 
-**Recommendation:** Leave as is (fix flashcards in Milestone 3.1).
+**Recommendation:** Leave as is.
 
 ---
 
@@ -248,7 +250,7 @@ On-Demand AI Generation:
 
 ### Milestone 3.1 — Quizlet-Level Flashcards
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete**
 
 **What exists:**
 - `flashcard-tab.tsx` — flip animation, keyboard navigation, shuffle, progress bar
@@ -259,16 +261,18 @@ On-Demand AI Generation:
 - Expandable example and common mistake details per card
 - Deck tracking for restart functionality
 - Keyboard shortcut guards for button/input focus
+- Difficulty filter dropdown (basic/intermediate/advanced)
+- "Quick Cards from Terms" auto-populate from knowledge (zero AI calls)
+- Filter resets on generate/restart/populate
+- Arrow keys navigate filtered deck correctly
 
 **Missing:**
 - No spaced repetition or mastery tracking
-- No difficulty filtering
 - No category grouping/filtering UI
-- No auto-populate from knowledge (uses AI generation only)
 
-**Risk:** Low.
+**Risk:** None.
 
-**Recommendation:** Improve — add difficulty filtering and consider auto-populate from knowledge.terms for instant cards.
+**Recommendation:** Leave as is — spaced repetition is a future phase.
 
 ---
 
@@ -298,59 +302,62 @@ On-Demand AI Generation:
 
 ### Milestone 3.3 — Intelligent Glossary
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete**
 
 **What exists:**
 - Auto-populates from `knowledge.terms`
+- "Quick Glossary" button for instant population from knowledge
 - Search/filter functionality
 - "Regenerate with AI" button
 - Alphabetical sorting
+- Difficulty badges (color-coded: green/yellow/purple)
+- Related terms display per entry
 
 **Missing:**
-- No examples, related concepts, or difficulty shown per term
-- No grouping by category or difficulty
+- No grouping by category
 
-**Risk:** Low — UI changes only.
+**Risk:** None.
 
-**Recommendation:** Improve — show difficulty badge and related terms from existing knowledge data.
+**Recommendation:** Leave as is.
 
 ---
 
 ### Milestone 3.4 — Learning Summary System
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete**
 
 **What exists:**
+- "Quick Summary from Knowledge" button for instant structured summary
+- Sections organized by importance: Key Concepts / Important Topics / Supporting Details / Key People
 - Auto-generates from `knowledgeToSummary()` using concepts, people, relationships
-- "Regenerate with AI" button
+- "Regenerate with AI" button for AI-enhanced version
 - Two-step scan prompt
 
 **Missing:**
-- No distinction between main ideas vs. supporting details
 - No exam-focused highlighting
-- `knowledgeToSummary()` is basic — concatenates concept explanations
 
-**Risk:** Low.
+**Risk:** None.
 
-**Recommendation:** Improve — use importance levels to structure summary.
+**Recommendation:** Leave as is.
 
 ---
 
 ### Milestone 3.5 — Advanced Study Guide
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete**
 
 **What exists:**
+- "Quick Guide from Knowledge" button for instant structured guide
+- Sections: Must Know (Critical) / Should Know (Important) / Good to Know (Supporting) / Common Mistakes to Avoid
 - Auto-generates from `knowledgeToSections()` using concepts, examples, common mistakes, prerequisites
-- "Regenerate with AI" button
+- "Regenerate with AI" button for AI-enhanced version
 
 **Missing:**
 - No review questions per section
-- No importance/difficulty indicators
 
-**Risk:** Low.
+**Risk:** None.
 
-**Recommendation:** Improve — minor enhancements to existing auto-population.
+**Recommendation:** Leave as is.
 
 ---
 
@@ -458,7 +465,25 @@ localStorage-based, no accounts required.
 
 ---
 
-### Milestone 10.4-10.8 — Export, Cost Protection, Sharing, Privacy, Bug Testing
+### Milestone 10.4 — Export/Import Study Packs
+
+**Status: ✅ Complete**
+
+**What exists:**
+- Export as JSON file per study pack
+- Import JSON file to restore study pack with validation
+- Import button in both Library header and empty library state
+- Invalid JSON handled with error message
+
+**Missing:** Nothing.
+
+**Risk:** None.
+
+**Recommendation:** Leave as is.
+
+---
+
+### Milestone 10.5-10.8 — Cost Protection, Sharing, Privacy, Bug Testing
 
 **Status: ❌ Not Implemented**
 
@@ -469,27 +494,29 @@ These are future milestones.
 ## Current Strengths
 
 1. **Knowledge extraction pipeline is solid** — single AI call during upload, chunking for large docs, validation, deduplication, provider-aware limits
-2. **Auto-population pattern works** — glossary, summary, study guide all populate instantly from knowledge without AI calls
+2. **All features auto-populate from knowledge** — flashcards, glossary, summary, study guide all have "Quick" buttons for instant population (zero AI calls)
 3. **Quiz system is comprehensive** — 5 question types, difficulty control, practice/exam modes, answer validation with fallback resolution
 4. **Parser/cleaner is resilient** — handles markdown fences, truncated JSON, trailing commas, control characters, missing commas
 5. **Multi-provider architecture** — 5 providers (Ollama, Groq, OpenAI, Anthropic, Gemini) with clean abstraction and dynamic provider switching via Settings UI
-6. **Test foundation exists** — 64 tests covering parser, validator, normalizer, quiz pipeline
-7. **Error boundary system** — ErrorBoundary component with error IDs, structured logging, retry
+6. **Strong test coverage** — 91 tests across 15 suites covering parser, validator, normalizer, quiz pipeline, knowledge extraction
+7. **Error recovery with actionable messages** — ErrorBoundary, try/catch on all actions, user-friendly error messages pointing to Settings
 8. **Structured debug system** — events tracked across pipeline with sensitive data redaction
-9. **Flashcards consume knowledge** — Generate/Regenerate buttons, difficulty/category badges, expandable example + commonMistake details
+9. **Client-side document extraction** — PDF/DOCX/TXT extracted in browser, avoids Vercel payload limits
 10. **AI Provider Settings** — full settings UI with provider selection, API key management, model override, test-before-save, Ollama model browser
 11. **Provider setup guidance** — new users prompted to configure AI provider on dashboard/upload
-12. **Quiz prompts use full knowledge** — relationships, processes, and common mistakes now included in quiz context
+12. **Export/Import** — study packs can be exported as JSON and imported on any device
+13. **Flashcard filtering** — difficulty filter dropdown with proper deck navigation
+14. **Glossary enhancements** — difficulty badges, related terms display
+15. **Structured summaries and study guides** — organized by importance level
 
 ---
 
 ## Current Weaknesses
 
-1. **No knowledge extraction tests** — the most critical pipeline has zero automated tests
-2. **No storage tests** — save/load/delete/backward-compatibility untested
-3. **Double retry/timeout layers** — orchestrator has its own retry+timeout AND services add another layer, making failure behavior complex
-4. **localStorage fragility** — no export, no backup, clearing browser data destroys everything
-5. **Importance/difficulty defaults too uniform** — AI often defaults everything to "important" / "intermediate"
+1. **No storage tests** — save/load/delete/backward-compatibility untested
+2. **Double retry/timeout layers** — orchestrator has its own retry+timeout AND services add another layer, making failure behavior complex
+3. **Minor dead code** — `parseStudyPackResponse`, `clearProviderConfig`, `getLatestStudyPack` are exported but never imported
+4. **Sidebar polling** — 2-second polling for provider status is wasteful
 
 ---
 
@@ -497,45 +524,37 @@ These are future milestones.
 
 Only listing work that is missing or needs improvement. Completed milestones are skipped.
 
-### Immediate (before new features)
-
-| Priority | Task | Milestone | Complexity |
-|----------|------|-----------|------------|
-| 1 | Add knowledge extraction tests | 0.1 | Medium |
-| 2 | Add storage tests (save/load/backward compat) | 0.1 | Easy |
-| 3 | Improve extraction prompts for better importance/difficulty | 1.4 | Easy |
-| 4 | Export/import study packs (JSON backup) | 10.4 | Medium |
-
 ### Near-term (quality improvements)
 
 | Priority | Task | Milestone | Complexity |
 |----------|------|-----------|------------|
-| 5 | Glossary UI: show difficulty + related terms | 3.3 | Easy |
-| 6 | Summary: structure by importance level | 3.4 | Easy |
-| 7 | Flashcard difficulty filtering + auto-populate from knowledge | 3.1 | Easy |
-| 8 | Better error messages with actionable context | 0.3 | Medium |
+| 1 | Add storage tests (save/load/backward compat) | 0.1 | Easy |
+| 2 | Clean up dead code (parseStudyPackResponse, clearProviderConfig, getLatestStudyPack) | — | Easy |
+| 3 | Replace sidebar polling with event-driven update | — | Easy |
+| 4 | Advanced quiz: scenario questions, concept coverage | 3.2 | Medium |
 
 ### Medium-term (new capabilities)
 
 | Priority | Task | Milestone | Complexity |
 |----------|------|-----------|------------|
-| 11 | Formula extraction + Formula Sheet tab | 6.1 | Medium |
-| 12 | Exam preparation view | 6.3 | Medium |
-| 13 | AI output quality evaluation | 4.1 | Hard |
-| 14 | Mind map visualization | 6.2 | Hard |
+| 5 | Formula extraction + Formula Sheet tab | 6.1 | Medium |
+| 6 | Exam preparation view | 6.3 | Medium |
+| 7 | AI output quality evaluation | 4.1 | Hard |
+| 8 | Mind map visualization | 6.2 | Hard |
+| 9 | Spaced repetition for flashcards | 3.1 | Medium |
 
 ### Long-term (platform features)
 
 | Priority | Task | Milestone | Complexity |
 |----------|------|-----------|------------|
-| 15 | AI Tutor (chat interface) | 7.1 | Hard |
-| 16 | Progress tracking | 8.1 | Hard |
-| 17 | Adaptive learning | 8.3 | Hard |
-| 18 | Background processing | 5.1 | Medium |
-| 19 | AI caching (document hashing) | 5.2 | Medium |
+| 10 | AI Tutor (chat interface) | 7.1 | Hard |
+| 11 | Progress tracking | 8.1 | Hard |
+| 12 | Adaptive learning | 8.3 | Hard |
+| 13 | Background processing | 5.1 | Medium |
+| 14 | AI caching (document hashing) | 5.2 | Medium |
 
 ---
 
 ## Summary
 
-Phase 0 and Phase 1 are done. Flashcards now have Generate/Regenerate with knowledge integration. Quiz prompts use full knowledge context. AI Provider Settings UI is complete with test-before-save. App is deployed to Vercel. 64 tests pass. The highest-impact next steps are adding knowledge extraction + storage tests and implementing export/import for data backup.
+Phases 0–3 are substantially complete. All features (flashcards, glossary, summary, study guide) auto-populate from knowledge with "Quick" buttons and support AI regeneration. Client-side document extraction avoids Vercel payload limits. Export/Import enables data backup. AI Provider Settings UI is complete with test-before-save. App is deployed to Vercel. 91 tests pass across 15 suites. The highest-impact next steps are storage tests, dead code cleanup, and moving into Phase 4+ (formula extraction, exam prep, AI quality evaluation).

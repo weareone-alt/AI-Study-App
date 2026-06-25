@@ -1,4 +1,5 @@
 const PROVIDER_KEY = "ai-study-app:provider-config";
+const PROVIDER_SETTINGS_KEY = "ai-study-app:provider-settings";
 
 export interface ProviderConfig {
   provider: "ollama" | "groq" | "gemini" | "openai" | "anthropic";
@@ -6,14 +7,48 @@ export interface ProviderConfig {
   model?: string;
 }
 
+type ProviderSettings = Partial<Record<ProviderConfig["provider"], { apiKey?: string; model?: string }>>;
+
 function isBrowser(): boolean {
   return typeof window !== "undefined";
+}
+
+export function getProviderSettings(provider: ProviderConfig["provider"]): { apiKey?: string; model?: string } {
+  const settings = readPerProviderSettings();
+  return settings[provider] ?? {};
+}
+
+function readPerProviderSettings(): ProviderSettings {
+  if (!isBrowser()) return {};
+  try {
+    const raw = localStorage.getItem(PROVIDER_SETTINGS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as ProviderSettings;
+  } catch {
+    return {};
+  }
+}
+
+function writePerProviderSettings(settings: ProviderSettings): void {
+  if (!isBrowser()) return;
+  try {
+    localStorage.setItem(PROVIDER_SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // fail silently
+  }
 }
 
 export function saveProviderConfig(config: ProviderConfig): void {
   if (!isBrowser()) return;
   try {
     localStorage.setItem(PROVIDER_KEY, JSON.stringify(config));
+
+    const settings = readPerProviderSettings();
+    settings[config.provider] = {
+      apiKey: config.apiKey,
+      model: config.model,
+    };
+    writePerProviderSettings(settings);
   } catch {
     // fail silently
   }
@@ -33,7 +68,14 @@ export function getProviderConfig(): ProviderConfig | null {
       typeof (parsed as Record<string, unknown>).provider === "string" &&
       validProviders.includes((parsed as Record<string, unknown>).provider as string)
     ) {
-      return parsed as ProviderConfig;
+      const config = parsed as ProviderConfig;
+      const settings = readPerProviderSettings();
+      const saved = settings[config.provider];
+      if (saved) {
+        config.apiKey = saved.apiKey;
+        config.model = saved.model;
+      }
+      return config;
     }
     return null;
   } catch {
@@ -45,6 +87,7 @@ export function clearProviderConfig(): void {
   if (!isBrowser()) return;
   try {
     localStorage.removeItem(PROVIDER_KEY);
+    localStorage.removeItem(PROVIDER_SETTINGS_KEY);
   } catch {
     // fail silently
   }
