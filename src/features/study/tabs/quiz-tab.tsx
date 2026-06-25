@@ -247,13 +247,20 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <p className="text-muted-foreground text-sm">
-          Question {session.currentIndex + 1} of {total}
-        </p>
-        <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs capitalize">
-          {question.type.replaceAll("_", " ")}
-        </span>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <p className="text-muted-foreground text-sm">
+            Question {session.currentIndex + 1} of {total}
+          </p>
+          <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs capitalize">
+            {question.type.replaceAll("_", " ")}
+          </span>
+        </div>
+        {question.sourceConcept && (
+          <p className="text-muted-foreground text-xs">
+            Topic: {question.sourceConcept}
+          </p>
+        )}
       </div>
 
       <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
@@ -471,6 +478,20 @@ function QuizResults({
   const percentage = Math.round((correctCount / total) * 100);
   const wrong = answers.filter((a) => !a.correct);
 
+  const conceptMap = new Map<string, { total: number; correct: number }>();
+  for (const a of answers) {
+    const q = questions[a.questionIndex];
+    if (!q?.sourceConcept) continue;
+    const concept = q.sourceConcept;
+    const entry = conceptMap.get(concept) ?? { total: 0, correct: 0 };
+    entry.total++;
+    if (a.correct) entry.correct++;
+    conceptMap.set(concept, entry);
+  }
+  const concepts = Array.from(conceptMap.entries()).sort(
+    ([, a], [, b]) => a.correct / a.total - b.correct / b.total
+  );
+
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center gap-6">
       <Card className="w-full text-center">
@@ -485,6 +506,38 @@ function QuizResults({
         </CardContent>
       </Card>
 
+      {concepts.length > 0 && (
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle className="text-sm">Concept Coverage</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-2">
+              {concepts.map(([concept, stats]) => {
+                const pct = Math.round((stats.correct / stats.total) * 100);
+                return (
+                  <div key={concept} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 flex-1 truncate text-sm">{concept}</span>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-md px-2 py-0.5 text-xs font-medium",
+                        pct === 100
+                          ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300"
+                          : pct >= 50
+                            ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300"
+                            : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+                      )}
+                    >
+                      {stats.correct}/{stats.total}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {wrong.length > 0 && (
         <div className="flex w-full flex-col gap-3">
           <h3 className="text-sm font-medium">Review incorrect answers</h3>
@@ -494,6 +547,9 @@ function QuizResults({
             return (
               <Card key={a.questionIndex} size="sm">
                 <CardContent>
+                  {q.sourceConcept && (
+                    <p className="text-muted-foreground mb-1 text-xs">{q.sourceConcept}</p>
+                  )}
                   <p className="mb-1 text-sm font-medium">{q.question}</p>
                   <p className="text-destructive text-xs">
                     Your answer: {a.userAnswer}

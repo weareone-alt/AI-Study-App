@@ -291,9 +291,10 @@ On-Demand AI Generation:
 - ✅ 6 question strategies: recall, application, comparison, tricky, process, reasoning
 - ✅ Scenario/application questions for medium+ difficulty (at least half non-recall)
 - ✅ Quiz bugs fixed: try/catch on generation, improved text scoring, stale closure fix
+- ✅ Concept coverage tracking: each question tagged with sourceConcept, results show per-concept score with color-coded badges
+- ✅ Topic label shown on each question during quiz
 
 **Missing:**
-- No concept coverage tracking
 - No question bank concept
 
 **Risk:** Low.

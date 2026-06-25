@@ -13,23 +13,23 @@ const TYPE_PROMPTS: Record<
 > = {
   multiple_choice: {
     instruction: "multiple choice with exactly 4 answer options",
-    example: `{"type":"multiple_choice","question":"What is the primary focus of public health?","options":["Treating individual patients","Promoting and protecting population health","Performing surgery","Prescribing medication"],"correctAnswer":"Promoting and protecting population health","explanation":"Public health focuses on the health of entire communities and populations, not individual treatment."}`,
+    example: `{"type":"multiple_choice","question":"What is the primary focus of public health?","options":["Treating individual patients","Promoting and protecting population health","Performing surgery","Prescribing medication"],"correctAnswer":"Promoting and protecting population health","explanation":"Public health focuses on the health of entire communities and populations, not individual treatment.","sourceConcept":"Public Health"}`,
   },
   true_false: {
     instruction: "true or false statements",
-    example: `{"type":"true_false","question":"Community health nursing focuses only on individual patients.","options":["True","False"],"correctAnswer":"False","explanation":"Community health nursing is population-focused and community-oriented, not limited to individual patients."}`,
+    example: `{"type":"true_false","question":"Community health nursing focuses only on individual patients.","options":["True","False"],"correctAnswer":"False","explanation":"Community health nursing is population-focused and community-oriented, not limited to individual patients.","sourceConcept":"Community Health Nursing"}`,
   },
   short_answer: {
     instruction: "short answer questions (no options field)",
-    example: `{"type":"short_answer","question":"What does WHO define as health?","correctAnswer":"A state of complete physical, mental and social well-being and not merely an absence of disease or infirmity","explanation":"This definition emphasizes well-being across all dimensions, not just the absence of illness."}`,
+    example: `{"type":"short_answer","question":"What does WHO define as health?","correctAnswer":"A state of complete physical, mental and social well-being and not merely an absence of disease or infirmity","explanation":"This definition emphasizes well-being across all dimensions, not just the absence of illness.","sourceConcept":"WHO Health Definition"}`,
   },
   fill_in_blank: {
     instruction: "fill in the blank with ___ marking the blank",
-    example: `{"type":"fill_in_blank","question":"The ___ Model views health as the absence of disease.","correctAnswer":"Clinical","explanation":"The Clinical Model is the most narrow view of health, defining it simply as no disease present."}`,
+    example: `{"type":"fill_in_blank","question":"The ___ Model views health as the absence of disease.","correctAnswer":"Clinical","explanation":"The Clinical Model is the most narrow view of health, defining it simply as no disease present.","sourceConcept":"Health Models"}`,
   },
   essay: {
     instruction: "essay questions with a model answer",
-    example: `{"type":"essay","question":"Compare and contrast public health and community health nursing.","correctAnswer":"Public health focuses on promoting and protecting health at the population level through disease prevention and health promotion. Community health nursing is a population-focused, community-oriented approach that includes medical treatment, rehabilitation, health education, and research.","explanation":"A strong answer distinguishes the scope and focus of each discipline."}`,
+    example: `{"type":"essay","question":"Compare and contrast public health and community health nursing.","correctAnswer":"Public health focuses on promoting and protecting health at the population level through disease prevention and health promotion. Community health nursing is a population-focused, community-oriented approach that includes medical treatment, rehabilitation, health education, and research.","explanation":"A strong answer distinguishes the scope and focus of each discipline.","sourceConcept":"Public Health vs Community Health Nursing"}`,
   },
 };
 
@@ -97,7 +97,7 @@ For medium/hard/expert difficulty, at least half the questions should be applica
 
 RULES:
 - Generate EXACTLY ${config.questionCount} questions, no more, no less
-- Every question needs: type, question, correctAnswer, explanation
+- Every question needs: type, question, correctAnswer, explanation, sourceConcept (the topic/concept this question tests)
 - Each question about a DIFFERENT concept — do NOT cluster questions from one section
 - Use specific facts, definitions, names from the material — no generic questions
 - For application questions, create a realistic scenario and ask the student to apply a concept
