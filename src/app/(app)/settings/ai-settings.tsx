@@ -34,7 +34,7 @@ export function AISettings() {
       setApiKey(config.apiKey ?? "");
 
       const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
-      const ollamaModels = ollamaOption?.localInfo?.models.map((m) => m.name) ?? [];
+      const ollamaModels: string[] = ollamaOption?.localInfo?.models.map((m) => m.name) ?? [];
       const savedModel = config.model ?? "";
       if (config.provider !== "ollama" && ollamaModels.includes(savedModel)) {
         setModel("");
