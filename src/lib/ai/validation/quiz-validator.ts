@@ -160,7 +160,7 @@ function fixMultipleChoiceOptions(
     }
   }
 
-  return { options: padOptions(options, correctAnswer), answer: correctAnswer };
+  return null;
 }
 
 function padOptions(options: string[], correctAnswer: string): string[] {
