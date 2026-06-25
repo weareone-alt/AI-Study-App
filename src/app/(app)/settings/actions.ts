@@ -1,7 +1,7 @@
 "use server";
 
 import { getOrchestrator } from "@/lib/ai/orchestrator/ai-orchestrator";
-import type { AIProviderName } from "@/lib/ai/ai-client";
+import type { AIProvider, AIProviderName } from "@/lib/ai/ai-client";
 
 interface TestResult {
   success: boolean;
@@ -10,38 +10,55 @@ interface TestResult {
   latencyMs?: number;
 }
 
+async function createTestProvider(
+  provider: string,
+  apiKey?: string,
+  model?: string
+): Promise<AIProvider> {
+  switch (provider) {
+    case "anthropic": {
+      const { createAnthropicProvider } = await import("@/lib/ai/providers/anthropic");
+      return createAnthropicProvider(apiKey!, model);
+    }
+    case "openai": {
+      const { createOpenAIProvider } = await import("@/lib/ai/providers/openai");
+      return createOpenAIProvider(apiKey!, model);
+    }
+    case "gemini": {
+      const { createGeminiProvider } = await import("@/lib/ai/providers/gemini");
+      return createGeminiProvider(apiKey!, model);
+    }
+    case "groq": {
+      const { createGroqProvider } = await import("@/lib/ai/providers/groq");
+      return createGroqProvider(apiKey!, model);
+    }
+    case "ollama": {
+      const { createOllamaProvider } = await import("@/lib/ai/providers/ollama");
+      return createOllamaProvider(model);
+    }
+    default:
+      throw new Error(`Unknown provider: ${provider}`);
+  }
+}
+
 export async function testProviderAction(
   provider: string,
   apiKey?: string,
   model?: string
 ): Promise<TestResult> {
   const start = Date.now();
-  const orchestrator = getOrchestrator();
-  const previousConfig = orchestrator.getDynamicConfig();
+  const trimmedKey = apiKey?.trim() || undefined;
 
   try {
-    orchestrator.setDynamicConfig({
-      provider: provider as AIProviderName,
-      apiKey: apiKey || undefined,
-      model: model || undefined,
-    });
-
-    const response = await orchestrator.complete({
+    const testProvider = await createTestProvider(provider, trimmedKey, model);
+    const response = await testProvider.complete({
+      model: model || "",
       systemPrompt: "You are a helpful assistant.",
       userPrompt: 'Respond with exactly: {"status":"ok"}',
       maxTokens: 50,
-      timeoutMs: provider === "ollama" ? 180000 : 15000,
-      maxRetries: 0,
-      label: "connection-test",
     });
 
     const latencyMs = Date.now() - start;
-
-    if (previousConfig) {
-      orchestrator.setDynamicConfig(previousConfig);
-    } else {
-      orchestrator.clearDynamicConfig();
-    }
 
     if (response.text && response.text.length > 0) {
       return {
@@ -58,12 +75,6 @@ export async function testProviderAction(
       message: "Provider returned empty response.",
     };
   } catch (error) {
-    if (previousConfig) {
-      orchestrator.setDynamicConfig(previousConfig);
-    } else {
-      orchestrator.clearDynamicConfig();
-    }
-
     return {
       success: false,
       provider,
@@ -96,10 +107,11 @@ export async function syncProviderAction(
   apiKey?: string,
   model?: string
 ): Promise<void> {
+  const trimmedKey = apiKey?.trim() || undefined;
   const orchestrator = getOrchestrator();
   orchestrator.setDynamicConfig({
     provider: provider as AIProviderName,
-    apiKey: apiKey || undefined,
+    apiKey: trimmedKey,
     model: model || undefined,
   });
 }
