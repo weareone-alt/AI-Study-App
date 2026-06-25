@@ -12,21 +12,30 @@ export function computeRateDisplay(rl: {
   tokensRemaining?: number;
   tokensLimit?: number;
 } | null): RateDisplay {
-  if (!rl || rl.requestsLimit === undefined || rl.requestsLimit === null) {
+  if (!rl || (rl.requestsLimit === undefined && rl.tokensLimit === undefined)) {
     return { status: "none", detail: "", dotColor: "bg-gray-400" };
   }
 
-  const remaining = rl.requestsRemaining ?? 0;
-  const limit = rl.requestsLimit;
+  const reqRemaining = rl.requestsRemaining ?? 0;
+  const reqLimit = rl.requestsLimit ?? 0;
+  const tokRemaining = rl.tokensRemaining ?? 0;
+  const tokLimit = rl.tokensLimit ?? 0;
 
-  if (remaining <= 0) {
-    return { status: "critical", detail: "Rate limit reached", dotColor: "bg-red-500" };
+  const reqPct = reqLimit > 0 ? reqRemaining / reqLimit : 1;
+  const tokPct = tokLimit > 0 ? tokRemaining / tokLimit : 1;
+  const worst = Math.min(reqPct, tokPct);
+
+  if (worst <= 0) {
+    const reason = tokPct <= 0 ? "Token limit reached" : "Request limit reached";
+    return { status: "critical", detail: reason, dotColor: "bg-red-500" };
   }
 
-  const pct = remaining / limit;
-  if (pct <= 0.2) {
-    return { status: "warning", detail: `${remaining} requests left`, dotColor: "bg-amber-500" };
+  if (worst <= 0.2) {
+    const reason = tokPct < reqPct
+      ? `${tokRemaining.toLocaleString()} tokens left`
+      : `${reqRemaining} requests left`;
+    return { status: "warning", detail: reason, dotColor: "bg-amber-500" };
   }
 
-  return { status: "ok", detail: `${remaining}/${limit}`, dotColor: "bg-green-500" };
+  return { status: "ok", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-500" };
 }
