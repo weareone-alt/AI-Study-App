@@ -4,7 +4,6 @@ import { normalizeStudyPack } from "../normalize/study-pack-normalizer";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseJSON } from "../parser/json-parser";
 import { withRetry } from "../safety/retry-system";
-import { withTimeout } from "../safety/timeout-handler";
 import { validateStudyPack } from "../validation/study-pack-validator";
 import type { ServiceResult } from "./types";
 import {
@@ -46,16 +45,14 @@ export async function generateSummaryService(
     async () => {
       const prompt = buildSummaryPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
-      const response = await withTimeout(
-        orchestrator.complete({
+      const response = await orchestrator.complete({
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 2048,
+          timeoutMs: TIMEOUT_MS,
+          maxRetries: 0,
           label: "summary",
-        }),
-        TIMEOUT_MS,
-        "SummaryService"
-      );
+        });
       const parsed = parseJSON(response.text);
       if (!parsed.ok) throw new Error("Parse failed");
       const obj = parsed.data as Record<string, unknown>;
@@ -99,16 +96,14 @@ export async function generateFlashcardsService(
     async () => {
       const prompt = buildFlashcardsPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
-      const response = await withTimeout(
-        orchestrator.complete({
+      const response = await orchestrator.complete({
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 4096,
+          timeoutMs: TIMEOUT_MS,
+          maxRetries: 0,
           label: "flashcards",
-        }),
-        TIMEOUT_MS,
-        "FlashcardsService"
-      );
+        });
       const parsed = parseJSON(response.text);
       if (!parsed.ok) throw new Error("Parse failed");
       const obj = parsed.data as Record<string, unknown>;
@@ -159,16 +154,14 @@ export async function generateStudyGuideService(
     async () => {
       const prompt = buildStudyGuidePrompt(input, knowledge);
       const orchestrator = getOrchestrator();
-      const response = await withTimeout(
-        orchestrator.complete({
+      const response = await orchestrator.complete({
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 4096,
+          timeoutMs: TIMEOUT_MS,
+          maxRetries: 0,
           label: "study-guide",
-        }),
-        TIMEOUT_MS,
-        "StudyGuideService"
-      );
+        });
       const parsed = parseJSON(response.text);
       if (!parsed.ok) throw new Error("Parse failed");
       const obj = parsed.data as Record<string, unknown>;
@@ -224,16 +217,14 @@ export async function generateGlossaryService(
     async () => {
       const prompt = buildGlossaryPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
-      const response = await withTimeout(
-        orchestrator.complete({
+      const response = await orchestrator.complete({
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 2048,
+          timeoutMs: TIMEOUT_MS,
+          maxRetries: 0,
           label: "glossary",
-        }),
-        TIMEOUT_MS,
-        "GlossaryService"
-      );
+        });
       const parsed = parseJSON(response.text);
       if (!parsed.ok) throw new Error("Parse failed");
       const obj = parsed.data as Record<string, unknown>;

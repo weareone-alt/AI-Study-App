@@ -4,7 +4,6 @@ import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseQuizResponse } from "../parser/json-parser";
 import { fallbackQuiz } from "../safety/fallback-data";
 import { withRetry } from "../safety/retry-system";
-import { withTimeout } from "../safety/timeout-handler";
 import { validateQuiz } from "../validation/quiz-validator";
 import type { ServiceResult } from "./types";
 import {
@@ -167,15 +166,14 @@ async function generateWithPipeline(
   const orchestrator = getOrchestrator();
   const maxTokens = Math.min(2000 + 500 * requestCount, 16384);
 
-  const response = await withTimeout(
-    orchestrator.complete({
+  const response = await orchestrator.complete({
       systemPrompt: buildQuizSystemPrompt(),
       userPrompt: buildQuizUserPrompt(inputText, bufferedConfig),
       maxTokens,
+      timeoutMs: SERVICE_TIMEOUT_MS,
+      maxRetries: 0,
       label: `quiz-${requestCount}q`,
-    }),
-    SERVICE_TIMEOUT_MS,
-    "QuizService"
+    }
   );
 
   logAIEvent({
