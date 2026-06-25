@@ -156,9 +156,10 @@ export function AISettings() {
                         key={m.name}
                         type="button"
                         onClick={() => {
-                          navigator.clipboard.writeText(`ollama pull ${m.name}`);
-                          setCopiedModel(m.name);
-                          setTimeout(() => setCopiedModel(""), 2000);
+                          navigator.clipboard.writeText(`ollama pull ${m.name}`).then(() => {
+                            setCopiedModel(m.name);
+                            setTimeout(() => setCopiedModel(""), 2000);
+                          }).catch(() => {});
                         }}
                         className="hover:bg-background flex items-center justify-between gap-2 rounded px-1 py-0.5 text-left transition-colors"
                         title={`Click to copy: ollama pull ${m.name}`}

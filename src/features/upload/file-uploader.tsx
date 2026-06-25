@@ -159,6 +159,7 @@ export function FileUploader() {
       if (extractedTexts.length === 0) {
         setPhase("error");
         setErrorMsg("No text could be extracted.");
+        processingRef.current = false;
         return;
       }
 
@@ -209,10 +210,14 @@ export function FileUploader() {
 
       const saved = saveStudyPack(pack);
       if (!saved) {
-        setErrorMsg("Study pack saved with reduced text due to storage limits. Consider exporting and clearing old packs.");
+        setPhase("error");
+        setErrorMsg("Could not save study pack — storage is full. Export and delete old packs, then try again.");
+        processingRef.current = false;
+        return;
       }
       setSavedPackId(pack.id);
       setPhase("done");
+      processingRef.current = false;
     });
   }, [files]);
 

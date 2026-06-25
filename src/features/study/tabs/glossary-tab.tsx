@@ -67,7 +67,9 @@ export function GlossaryTab({
     return (
       <div className="flex flex-col items-center gap-4 py-16">
         <p className="text-muted-foreground text-sm">
-          No glossary generated yet.
+          {!sourceText && !hasKnowledgeTerms
+            ? "No source text available. Upload a document to generate a glossary."
+            : "No glossary generated yet."}
         </p>
         <div className="flex gap-2">
           {hasKnowledgeTerms && (

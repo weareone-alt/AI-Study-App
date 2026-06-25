@@ -93,18 +93,29 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
           "generatedAt" in data
         ) {
           const raw = data as Record<string, unknown>;
+          const guideRaw = raw.studyGuide ?? raw.study_guide;
           const pack: StudyPack = {
             id: crypto.randomUUID(),
             sourceFilename: String(raw.sourceFilename ?? ""),
             sourceText: String(raw.sourceText ?? ""),
             summary: String(raw.summary ?? ""),
-            flashcards: Array.isArray(raw.flashcards) ? raw.flashcards : [],
-            quiz: Array.isArray(raw.quiz) ? raw.quiz : [],
-            studyGuide: Array.isArray(raw.studyGuide ?? raw.study_guide) ? (raw.studyGuide ?? raw.study_guide) as StudyGuideSection[] : [],
-            glossary: Array.isArray(raw.glossary) ? raw.glossary : [],
+            flashcards: Array.isArray(raw.flashcards)
+              ? (raw.flashcards.filter((f: unknown) => typeof f === "object" && f !== null && "term" in f && "definition" in f) as StudyPack["flashcards"])
+              : [],
+            quiz: Array.isArray(raw.quiz)
+              ? (raw.quiz.filter((q: unknown) => typeof q === "object" && q !== null && "question" in q && "correctAnswer" in q) as StudyPack["quiz"])
+              : [],
+            studyGuide: Array.isArray(guideRaw)
+              ? ((guideRaw as unknown[]).filter((s: unknown) => typeof s === "object" && s !== null && "title" in s && "content" in s) as StudyGuideSection[])
+              : [],
+            glossary: Array.isArray(raw.glossary)
+              ? (raw.glossary.filter((g: unknown) => typeof g === "object" && g !== null && "term" in g && "definition" in g) as StudyPack["glossary"])
+              : [],
             generatedAt: String(raw.generatedAt ?? new Date().toISOString()),
             status: "completed",
-            knowledge: raw.knowledge as StudyPack["knowledge"],
+            knowledge: typeof raw.knowledge === "object" && raw.knowledge !== null && "terms" in raw.knowledge
+              ? raw.knowledge as StudyPack["knowledge"]
+              : undefined,
             questionBank: Array.isArray(raw.questionBank) ? raw.questionBank : undefined,
           };
           saveStudyPack(pack);

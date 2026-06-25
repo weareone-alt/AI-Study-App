@@ -78,7 +78,9 @@ export function SummaryTab({
     return (
       <div className="flex flex-col items-center gap-4 py-16">
         <p className="text-muted-foreground text-sm">
-          No summary generated yet.
+          {!sourceText && !hasKnowledge
+            ? "No source text available. Upload a document to generate a summary."
+            : "No summary generated yet."}
         </p>
         <div className="flex gap-2">
           {hasKnowledge && (

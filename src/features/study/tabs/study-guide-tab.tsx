@@ -96,7 +96,9 @@ export function StudyGuideTab({
     return (
       <div className="flex flex-col items-center gap-4 py-16">
         <p className="text-muted-foreground text-sm">
-          No study guide generated yet.
+          {!sourceText && !hasKnowledge
+            ? "No source text available. Upload a document to generate a study guide."
+            : "No study guide generated yet."}
         </p>
         <div className="flex gap-2">
           {hasKnowledge && (

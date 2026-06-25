@@ -145,7 +145,7 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
       const isLast = session.currentIndex + 1 >= session.questions.length;
 
       let resolvedPhase: Phase;
-      if (isPractice || isEssay) {
+      if (isPractice) {
         resolvedPhase = "answered";
       } else if (isLast) {
         resolvedPhase = "results";
@@ -358,7 +358,7 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
             onSubmit={submitAnswer}
           />
 
-          {phase === "answered" && (isPractice || question.type === "essay") && currentAnswer && (
+          {phase === "answered" && isPractice && currentAnswer && (
             <div className="mt-4 flex flex-col gap-3">
               {question.type === "essay" ? (
                 <>
