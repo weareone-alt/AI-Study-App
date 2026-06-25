@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import { cn } from "@/lib/utils";
-import type { QuizConfig, QuizMode, QuizQuestion } from "@/lib/ai/ai-types";
+import type { QuizConfig, QuizMode, QuizQuestion, QuizQuestionType } from "@/lib/ai/ai-types";
 import { DEFAULT_QUIZ_CONFIG } from "@/lib/ai/ai-types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import {
@@ -24,6 +24,8 @@ import { QuizSetup } from "./quiz-setup";
 interface QuizTabProps {
   sourceText: string;
   knowledge?: DocumentKnowledge;
+  questionBank?: QuizQuestion[];
+  onBankUpdate?: (bank: QuizQuestion[]) => void;
 }
 
 interface QuizAnswer {
@@ -42,7 +44,7 @@ interface QuizSession {
 
 type Phase = "setup" | "generating" | "answering" | "answered" | "results";
 
-export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
+export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: QuizTabProps) {
   const mounted = useMounted();
   const [configLoaded, setConfigLoaded] = useState(false);
   const [savedConfig, setSavedConfig] = useState<QuizConfig | null>(null);
@@ -81,6 +83,16 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
         const result = await generateQuizAction(quizText, config);
 
         if (result.success && result.questions && result.questions.length > 0) {
+          if (onBankUpdate) {
+            const existing = questionBank ?? [];
+            const existingTexts = new Set(existing.map((q) => q.question.toLowerCase()));
+            const newQuestions = result.questions.filter(
+              (q) => !existingTexts.has(q.question.toLowerCase())
+            );
+            if (newQuestions.length > 0) {
+              onBankUpdate([...existing, ...newQuestions]);
+            }
+          }
           setSession({
             questions: result.questions,
             config,
@@ -188,6 +200,46 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
     setPhase("answering");
   }, []);
 
+  const startFromBank = useCallback(
+    (config: QuizConfig) => {
+      if (!questionBank || questionBank.length === 0) return;
+      saveQuizConfig(config);
+      setSavedConfig(config);
+      setGenError(undefined);
+
+      let pool = [...questionBank];
+      const diffFiltered = pool.filter((q) => q.difficulty === config.difficulty);
+      if (diffFiltered.length > 0) pool = diffFiltered;
+      const typeFiltered = pool.filter((q) =>
+        config.questionTypes.includes(q.type as QuizQuestionType)
+      );
+      if (typeFiltered.length > 0) pool = typeFiltered;
+
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+      }
+
+      const selected = pool.slice(0, config.questionCount);
+      if (selected.length === 0) {
+        setGenError("No matching questions in bank. Try different settings or generate with AI.");
+        return;
+      }
+
+      setSession({
+        questions: selected,
+        config,
+        currentIndex: 0,
+        answers: [],
+        completed: false,
+      });
+      setPhase("answering");
+      setSelectedAnswer(null);
+      setTextAnswer("");
+    },
+    [questionBank]
+  );
+
   const backToSetup = useCallback(() => {
     setSession(null);
     setPhase("setup");
@@ -207,9 +259,15 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
   }
 
   if (phase === "setup") {
+    const bankSize = questionBank?.length ?? 0;
     return (
       <div className="flex flex-col gap-4">
-        <QuizSetup initialConfig={savedConfig ?? DEFAULT_QUIZ_CONFIG} onStart={startQuiz} />
+        <QuizSetup
+          initialConfig={savedConfig ?? DEFAULT_QUIZ_CONFIG}
+          onStart={startQuiz}
+          onStartFromBank={bankSize > 0 ? startFromBank : undefined}
+          bankSize={bankSize}
+        />
         {genError && (
           <p className="text-destructive text-center text-sm" role="alert">
             {genError}

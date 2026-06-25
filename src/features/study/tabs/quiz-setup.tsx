@@ -20,9 +20,11 @@ import {
 interface QuizSetupProps {
   initialConfig: QuizConfig;
   onStart: (config: QuizConfig) => void;
+  onStartFromBank?: (config: QuizConfig) => void;
+  bankSize?: number;
 }
 
-export function QuizSetup({ initialConfig, onStart }: QuizSetupProps) {
+export function QuizSetup({ initialConfig, onStart, onStartFromBank, bankSize = 0 }: QuizSetupProps) {
   const [count, setCount] = useState<number | "custom">(
     initialConfig.questionCount
   );
@@ -186,10 +188,27 @@ export function QuizSetup({ initialConfig, onStart }: QuizSetupProps) {
         </CardContent>
       </Card>
 
-      <Button onClick={handleStart} size="lg" className="w-full">
-        <Play className="size-4" />
-        Start Quiz ({getEffectiveCount()} questions)
-      </Button>
+      <div className="flex flex-col gap-2">
+        <Button onClick={handleStart} size="lg" className="w-full">
+          <Play className="size-4" />
+          Generate with AI ({getEffectiveCount()} questions)
+        </Button>
+        {onStartFromBank && bankSize > 0 && (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={() => onStartFromBank({
+              questionCount: getEffectiveCount(),
+              difficulty,
+              questionTypes: types,
+              mode,
+            })}
+          >
+            Quick Quiz from Bank ({bankSize} saved)
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

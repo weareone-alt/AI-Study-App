@@ -278,7 +278,7 @@ On-Demand AI Generation:
 
 ### Milestone 3.2 — Advanced Quiz System
 
-**Status: 🟡 Partially Implemented**
+**Status: ✅ Complete**
 
 **What exists:**
 - 5 question types: multiple choice, true/false, short answer, fill in blank, essay
@@ -294,12 +294,13 @@ On-Demand AI Generation:
 - ✅ Concept coverage tracking: each question tagged with sourceConcept, results show per-concept score with color-coded badges
 - ✅ Topic label shown on each question during quiz
 
-**Missing:**
-- No question bank concept
+- ✅ Question bank: generated questions saved to study pack, deduplicated, "Quick Quiz from Bank" button for instant quizzes without AI
 
-**Risk:** Low.
+**Missing:** Nothing major — milestone complete.
 
-**Recommendation:** Build concept coverage tracking and question bank next.
+**Risk:** None.
+
+**Recommendation:** Leave as is.
 
 ---
 

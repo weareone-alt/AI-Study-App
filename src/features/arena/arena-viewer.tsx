@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useMounted } from "@/hooks/use-mounted";
 import { getStudyPack, saveStudyPack } from "@/lib/storage/study-pack-storage";
-import type { StudyPack, Flashcard } from "@/lib/ai/ai-types";
+import type { StudyPack, Flashcard, QuizQuestion } from "@/lib/ai/ai-types";
 
 import { QuizTab } from "@/features/study/tabs/quiz-tab";
 import { FlashcardTab } from "@/features/study/tabs/flashcard-tab";
@@ -38,6 +38,18 @@ export function ArenaViewer({ packId }: { packId: string }) {
       setPack((prev) => {
         if (!prev) return prev;
         const updated = { ...prev, flashcards };
+        saveStudyPack(updated);
+        return updated;
+      });
+    },
+    []
+  );
+
+  const onBankUpdate = useCallback(
+    (bank: QuizQuestion[]) => {
+      setPack((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, questionBank: bank };
         saveStudyPack(updated);
         return updated;
       });
@@ -109,6 +121,8 @@ export function ArenaViewer({ packId }: { packId: string }) {
             <QuizTab
               sourceText={pack.sourceText ?? ""}
               knowledge={pack.knowledge}
+              questionBank={pack.questionBank}
+              onBankUpdate={onBankUpdate}
             />
           )}
           {activeTab === "flashcards" && (
