@@ -123,7 +123,7 @@ export function StudyPackViewer({ packId }: { packId: string }) {
             )}
           >
             <tab.icon className="size-4" />
-            <span className="hidden sm:inline">{tab.label}</span>
+            <span className="text-xs sm:text-sm">{tab.label}</span>
           </button>
         ))}
       </div>
