@@ -82,17 +82,13 @@ export async function extractPdfServerAction(
 ): Promise<{ success: boolean; text?: string; error?: string }> {
   try {
     const buffer = Buffer.from(base64, "base64");
-    const data = new Uint8Array(buffer);
-    const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse(data);
-    // @ts-expect-error -- load() is marked private in types but is the public API in pdf-parse v5
-    await parser.load();
-    const result = await parser.getText();
-    const text = (typeof result === "string" ? result : result?.text ?? "").trim();
-    if (!text) {
+    const { extractText } = await import("unpdf");
+    const result = await extractText(new Uint8Array(buffer));
+    const trimmed = (Array.isArray(result.text) ? result.text.join("\n\n") : String(result.text ?? "")).trim();
+    if (!trimmed) {
       return { success: false, error: "No text found — this may be a scanned document or image-only PDF." };
     }
-    return { success: true, text };
+    return { success: true, text: trimmed };
   } catch (e) {
     return { success: false, error: `Server PDF error: ${e instanceof Error ? e.message : String(e)}` };
   }

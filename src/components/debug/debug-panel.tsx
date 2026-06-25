@@ -115,7 +115,7 @@ export function DebugPanel() {
     }).catch(() => {});
   }, [events, filter]);
 
-  if (process.env.NODE_ENV === "production") return null;
+  // Debug panel enabled temporarily for production debugging
 
   const filtered = events.filter((e) => matchesFilter(e, filter));
 
