@@ -1,4 +1,4 @@
-export type RateStatus = "ok" | "warning" | "critical" | "none";
+export type RateStatus = "full" | "good" | "half" | "low" | "critical" | "none";
 
 export interface RateDisplay {
   status: RateStatus;
@@ -24,18 +24,20 @@ export function computeRateDisplay(rl: {
   const reqPct = reqLimit > 0 ? reqRemaining / reqLimit : 1;
   const tokPct = tokLimit > 0 ? tokRemaining / tokLimit : 1;
   const worst = Math.min(reqPct, tokPct);
+  const bottleneck = tokPct < reqPct ? "tokens" : "requests";
+  const bottleneckVal = tokPct < reqPct ? tokRemaining.toLocaleString() : String(reqRemaining);
 
   if (worst <= 0) {
-    const reason = tokPct <= 0 ? "Token limit reached" : "Request limit reached";
-    return { status: "critical", detail: reason, dotColor: "bg-red-500" };
+    return { status: "critical", detail: `${bottleneck} exhausted`, dotColor: "bg-red-600" };
   }
-
+  if (worst <= 0.25) {
+    return { status: "low", detail: `${bottleneckVal} ${bottleneck} left`, dotColor: "bg-orange-500" };
+  }
   if (worst <= 0.5) {
-    const reason = tokPct < reqPct
-      ? `${tokRemaining.toLocaleString()} tokens left`
-      : `${reqRemaining} requests left`;
-    return { status: "warning", detail: reason, dotColor: "bg-amber-500" };
+    return { status: "half", detail: `${bottleneckVal} ${bottleneck} left`, dotColor: "bg-amber-400" };
   }
-
-  return { status: "ok", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-500" };
+  if (worst <= 0.75) {
+    return { status: "good", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-400" };
+  }
+  return { status: "full", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-500" };
 }
