@@ -83,11 +83,24 @@ ${examples}
 ]}
 ${mcRules}
 
+QUESTION STRATEGIES — vary your approach:
+- RECALL: "What is X?" / "Define X" — test definitions and facts
+- APPLICATION: "A student encounters [scenario]. Based on the material, what should they do?" — test applying concepts to realistic situations
+- COMPARISON: "What is the difference between X and Y?" — use RELATIONSHIPS from the material
+- TRICKY: Use COMMON MISTAKES to create questions where the wrong answer is what students typically believe
+- PROCESS: "What is the correct order of steps in X?" / "What comes after step Y?" — test sequence understanding
+- REASONING: "Why does X cause Y?" / "What would happen if X changed?" — test deeper understanding
+
+If the material includes RELATIONSHIPS, COMMON MISTAKES, or PROCESSES sections, you MUST use them to create at least some comparison, tricky, or process questions. Do NOT only generate recall questions.
+
+For medium/hard/expert difficulty, at least half the questions should be application, comparison, or reasoning — not just recall.
+
 RULES:
 - Generate EXACTLY ${config.questionCount} questions, no more, no less
 - Every question needs: type, question, correctAnswer, explanation
 - Each question about a DIFFERENT concept — do NOT cluster questions from one section
 - Use specific facts, definitions, names from the material — no generic questions
+- For application questions, create a realistic scenario and ask the student to apply a concept
 - correctAnswer must exactly match one of the option strings — never return indexes or letters
 - For true_false: options must be ["True", "False"], correctAnswer must be "True" or "False"
 - For short_answer/fill_in_blank/essay: do NOT include options

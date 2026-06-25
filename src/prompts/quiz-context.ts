@@ -4,7 +4,14 @@ export function buildQuizContext(
   sourceText: string,
   knowledge?: DocumentKnowledge
 ): string {
-  if (!knowledge || (knowledge.concepts.length === 0 && knowledge.terms.length === 0)) return sourceText;
+  if (!knowledge) return sourceText;
+  const hasContent = knowledge.concepts.length > 0
+    || knowledge.terms.length > 0
+    || knowledge.relationships.length > 0
+    || knowledge.commonMistakes.length > 0
+    || knowledge.processes.length > 0
+    || knowledge.examples.length > 0;
+  if (!hasContent) return sourceText;
 
   const parts: string[] = [sourceText, "\n\n---"];
 
@@ -45,6 +52,14 @@ export function buildQuizContext(
       .map((p) => `- ${p.name}: ${p.steps.join(" → ")}`)
       .join("\n");
     parts.push(`\nPROCESSES (test step ordering and understanding):\n${procs}`);
+  }
+
+  if (knowledge.examples.length > 0) {
+    const examples = knowledge.examples
+      .slice(0, 10)
+      .map((e) => `- ${e.concept}: ${e.example}`)
+      .join("\n");
+    parts.push(`\nEXAMPLES (use these for application/scenario questions):\n${examples}`);
   }
 
   return parts.join("");
