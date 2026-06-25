@@ -31,18 +31,11 @@ export function MobileNav() {
       className="bg-background/95 supports-backdrop-filter:bg-background/60 fixed inset-x-0 bottom-0 z-50 border-t backdrop-blur lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      {providerLabel && (
-        <div className="border-b px-3 py-1 text-center">
-          <Link href="/settings" className="text-muted-foreground text-[10px]">
-            <span className="mr-1 inline-block size-1.5 rounded-full bg-green-500" />
-            {providerLabel}
-          </Link>
-        </div>
-      )}
       <div className="flex h-14 items-center justify-around">
         {navItems.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(item.href + "/");
+          const isSettings = item.href === "/settings";
           return (
             <Link
               key={item.href}
@@ -55,7 +48,7 @@ export function MobileNav() {
               )}
             >
               <item.icon className="size-5" />
-              <span>{item.label}</span>
+              <span>{isSettings && providerLabel ? providerLabel.split(" ")[0] : item.label}</span>
             </Link>
           );
         })}
