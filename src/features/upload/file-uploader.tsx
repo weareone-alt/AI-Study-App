@@ -188,10 +188,13 @@ export function FileUploader() {
         knowledge = undefined;
       }
 
+      const maxSourceText = 200_000;
       const pack = {
         id: crypto.randomUUID(),
         sourceFilename: filename,
-        sourceText: combinedText,
+        sourceText: combinedText.length > maxSourceText
+          ? combinedText.slice(0, maxSourceText)
+          : combinedText,
         summary: "",
         flashcards: [],
         quiz: [],
@@ -202,7 +205,10 @@ export function FileUploader() {
         knowledge,
       };
 
-      saveStudyPack(pack);
+      const saved = saveStudyPack(pack);
+      if (!saved) {
+        setErrorMsg("Study pack saved with reduced text due to storage limits. Consider exporting and clearing old packs.");
+      }
       setSavedPackId(pack.id);
       setPhase("done");
     });

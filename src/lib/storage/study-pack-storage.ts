@@ -28,17 +28,18 @@ function readPacks(): StudyPack[] {
   }
 }
 
-function writePacks(packs: StudyPack[]): void {
-  if (!isBrowser()) return;
+function writePacks(packs: StudyPack[]): boolean {
+  if (!isBrowser()) return false;
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(packs));
+    return true;
   } catch {
-    // Storage full or unavailable — fail silently
+    return false;
   }
 }
 
-export function saveStudyPack(pack: StudyPack): void {
+export function saveStudyPack(pack: StudyPack): boolean {
   const packs = readPacks();
   const existing = packs.findIndex((p) => p.id === pack.id);
   if (existing >= 0) {
@@ -46,7 +47,16 @@ export function saveStudyPack(pack: StudyPack): void {
   } else {
     packs.push(pack);
   }
-  writePacks(packs);
+  if (!writePacks(packs)) {
+    const trimmed = { ...pack, sourceText: pack.sourceText.slice(0, 100_000) };
+    if (existing >= 0) {
+      packs[existing] = trimmed;
+    } else {
+      packs[packs.length - 1] = trimmed;
+    }
+    return writePacks(packs);
+  }
+  return true;
 }
 
 export function getStudyPacks(): StudyPack[] {
