@@ -40,8 +40,10 @@ export function FlashcardTab({
   const [error, setError] = useState<string>();
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
 
+  const prevFlashcardsRef = useRef(flashcards);
   useEffect(() => {
-    if (flashcards.length > 0 && flashcards !== deck) {
+    if (flashcards.length > 0 && flashcards !== prevFlashcardsRef.current) {
+      prevFlashcardsRef.current = flashcards;
       setDeck(flashcards);
       setOriginalDeck(flashcards);
       setIndex(0);
