@@ -54,8 +54,16 @@ export async function generateQuizService(
   const inputText =
     trimmed.length > maxInput ? trimmed.slice(0, maxInput) : trimmed;
 
+  let lastPipelineError = "";
   const { data: questions, usedFallback } = await withRetry(
-    () => generateWithPipeline(inputText, config, false, requestId),
+    async () => {
+      try {
+        return await generateWithPipeline(inputText, config, false, requestId);
+      } catch (e) {
+        lastPipelineError = e instanceof Error ? e.message : String(e);
+        throw e;
+      }
+    },
     {
       retries: 1,
       fallback: fallbackQuiz,
@@ -72,14 +80,22 @@ export async function generateQuizService(
         requestId,
         usedFallback,
         questionsReturned: questions.length,
+        lastError: lastPipelineError,
       },
       durationMs: elapsed,
     });
-    return {
-      success: false,
-      error:
-        "Could not generate quiz questions. Try a different question type or difficulty.",
-    };
+
+    let errorMsg = "Could not generate quiz questions.";
+    if (lastPipelineError.includes("API key")) {
+      errorMsg += " Check your AI provider in Settings.";
+    } else if (lastPipelineError.includes("timed out")) {
+      errorMsg += " The AI provider timed out. Try a smaller question count or switch providers.";
+    } else if (lastPipelineError.includes("rate limit") || lastPipelineError.includes("429")) {
+      errorMsg += " Rate limit reached. Wait a moment and try again.";
+    } else {
+      errorMsg += " Try a different question type or difficulty. Check your AI provider in Settings.";
+    }
+    return { success: false, error: errorMsg };
   }
 
   if (questions.length < config.questionCount) {
