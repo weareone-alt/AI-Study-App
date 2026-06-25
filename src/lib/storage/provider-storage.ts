@@ -74,6 +74,8 @@ export function getProviderConfig(): ProviderConfig | null {
       if (saved) {
         config.apiKey = saved.apiKey;
         config.model = saved.model;
+      } else {
+        config.model = undefined;
       }
       return config;
     }
