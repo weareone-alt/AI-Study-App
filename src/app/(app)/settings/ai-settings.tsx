@@ -32,7 +32,15 @@ export function AISettings() {
     if (config) {
       setProvider(config.provider);
       setApiKey(config.apiKey ?? "");
-      setModel(config.model ?? "");
+
+      const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
+      const ollamaModels = ollamaOption?.localInfo?.models.map((m) => m.name) ?? [];
+      const savedModel = config.model ?? "";
+      if (config.provider !== "ollama" && ollamaModels.includes(savedModel)) {
+        setModel("");
+      } else {
+        setModel(savedModel);
+      }
     }
     setLoaded(true);
   }, []);
