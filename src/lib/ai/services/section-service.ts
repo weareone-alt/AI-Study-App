@@ -1,7 +1,7 @@
 import type { Flashcard, GlossaryTerm, StudyGuideSection } from "../ai-types";
 import type { DocumentKnowledge } from "../knowledge/knowledge-types";
 import { normalizeStudyPack } from "../normalize/study-pack-normalizer";
-import { capInput, SERVICE_TIMEOUT_MS } from "../constants";
+import { capInput, SERVICE_TIMEOUT_MS, LOCAL_SERVICE_TIMEOUT_MS, isLocalProvider } from "../constants";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseJSON } from "../parser/json-parser";
 import { withRetry } from "../safety/retry-system";
@@ -47,7 +47,7 @@ export async function generateSummaryService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 2048,
-          timeoutMs: SERVICE_TIMEOUT_MS,
+          timeoutMs: isLocalProvider() ? LOCAL_SERVICE_TIMEOUT_MS : SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "summary",
         });
@@ -98,7 +98,7 @@ export async function generateFlashcardsService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 4096,
-          timeoutMs: SERVICE_TIMEOUT_MS,
+          timeoutMs: isLocalProvider() ? LOCAL_SERVICE_TIMEOUT_MS : SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "flashcards",
         });
@@ -157,7 +157,7 @@ export async function generateStudyGuideService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 4096,
-          timeoutMs: SERVICE_TIMEOUT_MS,
+          timeoutMs: isLocalProvider() ? LOCAL_SERVICE_TIMEOUT_MS : SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "study-guide",
         });
@@ -220,7 +220,7 @@ export async function generateGlossaryService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 2048,
-          timeoutMs: SERVICE_TIMEOUT_MS,
+          timeoutMs: isLocalProvider() ? LOCAL_SERVICE_TIMEOUT_MS : SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "glossary",
         });

@@ -1,6 +1,6 @@
 import type { QuizConfig, QuizQuestion, QuizQuestionType } from "../ai-types";
 import { normalizeQuiz } from "../normalize/quiz-normalizer";
-import { getMaxInput, SERVICE_TIMEOUT_MS } from "../constants";
+import { getMaxInput, SERVICE_TIMEOUT_MS, LOCAL_SERVICE_TIMEOUT_MS, isLocalProvider } from "../constants";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseQuizResponse } from "../parser/json-parser";
 import { fallbackQuiz } from "../safety/fallback-data";
@@ -160,7 +160,7 @@ async function generateWithPipeline(
       systemPrompt: buildQuizSystemPrompt(),
       userPrompt: buildQuizUserPrompt(inputText, bufferedConfig),
       maxTokens,
-      timeoutMs: SERVICE_TIMEOUT_MS,
+      timeoutMs: isLocalProvider() ? LOCAL_SERVICE_TIMEOUT_MS : SERVICE_TIMEOUT_MS,
       maxRetries: 0,
       label: `quiz-${requestCount}q`,
     }
