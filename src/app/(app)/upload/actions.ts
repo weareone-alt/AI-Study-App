@@ -90,7 +90,7 @@ export async function extractPdfServerAction(
     }
     return { success: true, text: trimmed };
   } catch (e) {
-    return { success: false, error: `Server PDF error: ${e instanceof Error ? e.message : String(e)}` };
+    return { success: false, error: "Could not read this PDF. The file may be corrupted or in an unsupported format." };
   }
 }
 

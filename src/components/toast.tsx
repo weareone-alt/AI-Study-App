@@ -30,10 +30,10 @@ const icons = {
 };
 
 const styles = {
-  info: "border-blue-500/30 bg-blue-950 text-blue-200",
-  success: "border-green-500/30 bg-green-950 text-green-200",
-  warning: "border-amber-500/30 bg-amber-950 text-amber-200",
-  error: "border-red-500/30 bg-red-950 text-red-200",
+  info: "border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-500/30 dark:bg-blue-950 dark:text-blue-200",
+  success: "border-green-300 bg-green-50 text-green-900 dark:border-green-500/30 dark:bg-green-950 dark:text-green-200",
+  warning: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-950 dark:text-amber-200",
+  error: "border-red-300 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-950 dark:text-red-200",
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext value={{ showToast }}>
       {children}
-      <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2" aria-live="polite">
+      <div className="fixed top-12 right-4 z-100 flex flex-col gap-2 lg:top-4" aria-live="polite">
         {toasts.map((toast) => {
           const Icon = icons[toast.type];
           return (
