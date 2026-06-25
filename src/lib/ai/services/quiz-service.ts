@@ -145,7 +145,7 @@ export async function generateQuizService(
       returned: questions.length,
       requested: config.questionCount,
     },
-    durationMs: elapsed,
+    durationMs: Date.now() - start,
   });
 
   return { success: true, data: questions };

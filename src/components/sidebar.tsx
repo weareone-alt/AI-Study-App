@@ -34,17 +34,7 @@ export function Sidebar() {
   const [providerLabel, setProviderLabel] = useState("");
 
   useEffect(() => {
-    const config = getProviderConfig();
-    if (config) {
-      const option = PROVIDER_OPTIONS.find((o) => o.value === config.provider);
-      setProviderLabel(option?.label ?? config.provider);
-    } else {
-      setProviderLabel("");
-    }
-  }, [pathname]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
+    function updateLabel() {
       const config = getProviderConfig();
       if (config) {
         const option = PROVIDER_OPTIONS.find((o) => o.value === config.provider);
@@ -52,9 +42,15 @@ export function Sidebar() {
       } else {
         setProviderLabel("");
       }
-    }, 2000);
-    return () => clearInterval(interval);
-  }, []);
+    }
+    updateLabel();
+    window.addEventListener("focus", updateLabel);
+    window.addEventListener("storage", updateLabel);
+    return () => {
+      window.removeEventListener("focus", updateLabel);
+      window.removeEventListener("storage", updateLabel);
+    };
+  }, [pathname]);
 
   return (
     <aside

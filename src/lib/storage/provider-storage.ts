@@ -97,15 +97,6 @@ export function getProviderConfig(): ProviderConfig | null {
   }
 }
 
-export function clearProviderConfig(): void {
-  if (!isBrowser()) return;
-  try {
-    localStorage.removeItem(PROVIDER_KEY);
-    localStorage.removeItem(PROVIDER_SETTINGS_KEY);
-  } catch {
-    // fail silently
-  }
-}
 
 export const PROVIDER_OPTIONS = [
   {

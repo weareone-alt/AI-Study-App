@@ -1,6 +1,5 @@
 export type FileStatus =
   | "ready"
-  | "validating"
   | "error"
   | "processing"
   | "completed";
@@ -10,7 +9,6 @@ export interface UploadedFile {
   file: File;
   status: FileStatus;
   error?: string;
-  extractedText?: string;
   wordCount?: number;
   chunkCount?: number;
 }

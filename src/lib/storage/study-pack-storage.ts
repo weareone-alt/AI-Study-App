@@ -70,11 +70,6 @@ export function getStudyPack(id: string): StudyPack | null {
   return readPacks().find((p) => p.id === id) ?? null;
 }
 
-export function getLatestStudyPack(): StudyPack | null {
-  const sorted = getStudyPacks();
-  return sorted[0] ?? null;
-}
-
 export function deleteStudyPack(id: string): void {
   const packs = readPacks().filter((p) => p.id !== id);
   writePacks(packs);

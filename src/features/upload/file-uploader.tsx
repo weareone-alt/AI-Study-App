@@ -130,7 +130,6 @@ export function FileUploader() {
                 return {
                   ...f,
                   status: "completed" as const,
-                  extractedText: result.document.text,
                   wordCount: result.document.wordCount,
                   chunkCount: result.document.chunks.length,
                 };

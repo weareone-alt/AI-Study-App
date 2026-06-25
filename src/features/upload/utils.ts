@@ -45,14 +45,6 @@ export function getFileExtensionCategory(fileName: string): string {
     case "doc":
     case "docx":
       return "word";
-    case "ppt":
-    case "pptx":
-      return "presentation";
-    case "png":
-    case "jpg":
-    case "jpeg":
-    case "webp":
-      return "image";
     default:
       return "text";
   }

@@ -85,13 +85,6 @@ function StatusIndicator({
           Ready
         </span>
       );
-    case "validating":
-      return (
-        <span className="text-muted-foreground flex items-center gap-1 text-xs">
-          <Loader2 className="size-3 animate-spin" />
-          Validating
-        </span>
-      );
     case "error":
       return (
         <span className="text-destructive flex items-center gap-1 text-xs">

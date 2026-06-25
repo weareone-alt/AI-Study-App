@@ -1,4 +1,4 @@
-export type ProcessingStatus = "pending" | "processing" | "completed" | "error";
+type ProcessingStatus = "pending" | "processing" | "completed" | "error";
 
 export interface TextChunk {
   index: number;
@@ -31,5 +31,4 @@ export const SUPPORTED_PROCESSING_TYPES = [
   ".md",
 ] as const;
 
-export type SupportedProcessingType =
-  (typeof SUPPORTED_PROCESSING_TYPES)[number];
+type SupportedProcessingType = (typeof SUPPORTED_PROCESSING_TYPES)[number];
