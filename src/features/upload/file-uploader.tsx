@@ -11,6 +11,7 @@ import { SUPPORTED_PROCESSING_TYPES } from "@/lib/document-types";
 import {
   processTextAction,
   extractKnowledgeAction,
+  extractPdfServerAction,
 } from "@/app/(app)/upload/actions";
 import { GenerationProgress } from "@/components/generation-progress";
 import { logAIEvent } from "@/lib/debug";
@@ -34,8 +35,23 @@ async function extractTextFromFile(file: File): Promise<string> {
   const ext = getExtension(file.name);
 
   if (ext === ".pdf") {
-    const { extractPdfTextClient } = await import("@/lib/extract-pdf-client");
-    return extractPdfTextClient(file);
+    try {
+      const { extractPdfTextClient } = await import("@/lib/extract-pdf-client");
+      return await extractPdfTextClient(file);
+    } catch {
+      const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = () => reject(new Error("Failed to read file"));
+        reader.readAsArrayBuffer(file);
+      });
+      const base64 = btoa(
+        new Uint8Array(buffer).reduce((s, b) => s + String.fromCharCode(b), "")
+      );
+      const result = await extractPdfServerAction(base64);
+      if (result.success && result.text) return result.text;
+      throw new Error(result.error ?? "Could not extract text from PDF.");
+    }
   }
 
   if (ext === ".txt" || ext === ".md") {

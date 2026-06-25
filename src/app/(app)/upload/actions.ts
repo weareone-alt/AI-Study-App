@@ -77,6 +77,26 @@ export async function processTextAction(
   }
 }
 
+export async function extractPdfServerAction(
+  base64: string
+): Promise<{ success: boolean; text?: string; error?: string }> {
+  try {
+    const buffer = Buffer.from(base64, "base64");
+    const { PDFParse } = await import("pdf-parse");
+    const parser = new PDFParse(buffer);
+    // @ts-expect-error -- load() is marked private in types but is the public API in pdf-parse v5
+    await parser.load();
+    // @ts-expect-error -- getText() same issue
+    const text = (await parser.getText())?.trim();
+    if (!text) {
+      return { success: false, error: "No text found — this may be a scanned document or image-only PDF." };
+    }
+    return { success: true, text };
+  } catch {
+    return { success: false, error: "Could not read this PDF on the server." };
+  }
+}
+
 interface KnowledgeExtractionResult {
   success: boolean;
   knowledge?: DocumentKnowledge;
