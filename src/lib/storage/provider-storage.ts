@@ -41,7 +41,7 @@ function writePerProviderSettings(settings: ProviderSettings): void {
 export function saveProviderConfig(config: ProviderConfig): void {
   if (!isBrowser()) return;
   try {
-    localStorage.setItem(PROVIDER_KEY, JSON.stringify(config));
+    localStorage.setItem(PROVIDER_KEY, JSON.stringify({ provider: config.provider }));
 
     const settings = readPerProviderSettings();
     settings[config.provider] = {
@@ -68,16 +68,22 @@ export function getProviderConfig(): ProviderConfig | null {
       typeof (parsed as Record<string, unknown>).provider === "string" &&
       validProviders.includes((parsed as Record<string, unknown>).provider as string)
     ) {
-      const config = parsed as ProviderConfig;
+      const provider = (parsed as Record<string, unknown>).provider as ProviderConfig["provider"];
       const settings = readPerProviderSettings();
-      const saved = settings[config.provider];
-      if (saved) {
-        config.apiKey = saved.apiKey;
-        config.model = saved.model;
-      } else {
-        config.model = undefined;
+      let saved = settings[provider];
+      if (!saved) {
+        const legacyApiKey = (parsed as Record<string, unknown>).apiKey;
+        if (typeof legacyApiKey === "string" && legacyApiKey.length > 0) {
+          saved = { apiKey: legacyApiKey };
+          settings[provider] = saved;
+          writePerProviderSettings(settings);
+        }
       }
-      return config;
+      return {
+        provider,
+        apiKey: saved?.apiKey,
+        model: saved?.model,
+      };
     }
     return null;
   } catch {
