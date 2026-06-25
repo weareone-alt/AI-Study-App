@@ -17,7 +17,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [providerLabel, setProviderLabel] = useState("");
-  const [rate, setRate] = useState<RateDisplay>({ status: "none", detail: "", dotColor: "bg-gray-400" });
+  const [rate, setRate] = useState<RateDisplay>({ status: "none", detail: "", dotColor: "bg-gray-400", resetIn: "" });
 
   useEffect(() => {
     function updateLabel() {
@@ -131,7 +131,9 @@ export function Sidebar() {
               <span className="flex min-w-0 flex-col">
                 <span className="truncate">{providerLabel}</span>
                 {rate.detail && (
-                  <span className="text-[10px] opacity-70">{rate.detail}</span>
+                  <span className="text-[10px] opacity-70">
+                    {rate.detail}{rate.resetIn ? ` · ${rate.resetIn}` : ""}
+                  </span>
                 )}
               </span>
             )}

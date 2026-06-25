@@ -30,7 +30,7 @@ function savePosition(x: number, y: number) {
 export function ProviderStatus() {
   const router = useRouter();
   const [label, setLabel] = useState("");
-  const [rate, setRate] = useState<RateDisplay>({ status: "none", detail: "", dotColor: "bg-gray-400" });
+  const [rate, setRate] = useState<RateDisplay>({ status: "none", detail: "", dotColor: "bg-gray-400", resetIn: "" });
   const pillRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const dragMoved = useRef(false);

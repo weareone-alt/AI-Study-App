@@ -4,6 +4,19 @@ export interface RateDisplay {
   status: RateStatus;
   detail: string;
   dotColor: string;
+  resetIn: string;
+}
+
+function parseResetTime(reset?: string): string {
+  if (!reset) return "";
+  const match = reset.match(/(\d+(\.\d+)?)([a-z]+)/);
+  if (!match) return reset;
+  const value = parseFloat(match[1]!);
+  const unit = match[3];
+  if (unit === "ms") return value > 1000 ? `${Math.ceil(value / 1000)}s` : "<1s";
+  if (unit === "s") return `${Math.ceil(value)}s`;
+  if (unit === "m") return `${Math.ceil(value)}m`;
+  return reset;
 }
 
 export function computeRateDisplay(rl: {
@@ -11,9 +24,11 @@ export function computeRateDisplay(rl: {
   requestsLimit?: number;
   tokensRemaining?: number;
   tokensLimit?: number;
+  requestsReset?: string;
+  tokensReset?: string;
 } | null): RateDisplay {
   if (!rl || (rl.requestsLimit === undefined && rl.tokensLimit === undefined)) {
-    return { status: "none", detail: "", dotColor: "bg-gray-400" };
+    return { status: "none", detail: "", dotColor: "bg-gray-400", resetIn: "" };
   }
 
   const reqRemaining = rl.requestsRemaining ?? 0;
@@ -26,18 +41,21 @@ export function computeRateDisplay(rl: {
   const worst = Math.min(reqPct, tokPct);
   const bottleneck = tokPct < reqPct ? "tokens" : "requests";
   const bottleneckVal = tokPct < reqPct ? tokRemaining.toLocaleString() : String(reqRemaining);
+  const resetIn = tokPct < reqPct
+    ? parseResetTime(rl.tokensReset)
+    : parseResetTime(rl.requestsReset);
 
   if (worst <= 0) {
-    return { status: "critical", detail: `${bottleneck} exhausted`, dotColor: "bg-red-600" };
+    return { status: "critical", detail: `${bottleneck} exhausted`, dotColor: "bg-red-600", resetIn };
   }
   if (worst <= 0.25) {
-    return { status: "low", detail: `${bottleneckVal} ${bottleneck} left`, dotColor: "bg-orange-500" };
+    return { status: "low", detail: `${bottleneckVal} ${bottleneck} left`, dotColor: "bg-orange-500", resetIn };
   }
   if (worst <= 0.5) {
-    return { status: "half", detail: `${bottleneckVal} ${bottleneck} left`, dotColor: "bg-amber-400" };
+    return { status: "half", detail: `${bottleneckVal} ${bottleneck} left`, dotColor: "bg-amber-400", resetIn };
   }
   if (worst <= 0.75) {
-    return { status: "good", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-400" };
+    return { status: "good", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-400", resetIn: "" };
   }
-  return { status: "full", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-500" };
+  return { status: "full", detail: `${reqRemaining}/${reqLimit}`, dotColor: "bg-green-500", resetIn: "" };
 }

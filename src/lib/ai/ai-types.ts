@@ -136,6 +136,8 @@ export interface RateLimitInfo {
   requestsRemaining?: number;
   tokensLimit?: number;
   tokensRemaining?: number;
+  requestsReset?: string;
+  tokensReset?: string;
 }
 
 export interface AICompletionResponse {

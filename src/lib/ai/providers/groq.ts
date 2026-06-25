@@ -18,6 +18,8 @@ function parseRateLimit(headers: Headers): RateLimitInfo | undefined {
     requestsRemaining: requestsRemaining ? parseInt(requestsRemaining, 10) : undefined,
     tokensLimit: tokensLimit ? parseInt(tokensLimit, 10) : undefined,
     tokensRemaining: tokensRemaining ? parseInt(tokensRemaining, 10) : undefined,
+    requestsReset: headers.get("x-ratelimit-reset-requests") ?? undefined,
+    tokensReset: headers.get("x-ratelimit-reset-tokens") ?? undefined,
   };
 }
 

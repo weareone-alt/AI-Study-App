@@ -32,6 +32,8 @@ export function AISettings() {
     requestsLimit?: number;
     tokensRemaining?: number;
     tokensLimit?: number;
+    requestsReset?: string;
+    tokensReset?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -379,6 +381,12 @@ export function AISettings() {
                   <span>
                     {rateLimit.tokensRemaining?.toLocaleString() ?? "?"} / {rateLimit.tokensLimit.toLocaleString()} remaining
                   </span>
+                </div>
+              )}
+              {(rateLimit.requestsReset || rateLimit.tokensReset) && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Resets in</span>
+                  <span>{rateLimit.tokensReset || rateLimit.requestsReset}</span>
                 </div>
               )}
               <p className="text-muted-foreground text-[10px]">

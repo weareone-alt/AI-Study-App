@@ -135,6 +135,8 @@ export async function getRateLimitAction(): Promise<{
   requestsLimit?: number;
   tokensRemaining?: number;
   tokensLimit?: number;
+  requestsReset?: string;
+  tokensReset?: string;
 } | null> {
   const orchestrator = getOrchestrator();
   return orchestrator.getRateLimit();
