@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle, RotateCcw, XCircle } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -140,31 +140,35 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
       setSelectedAnswer(answer);
 
       const isEssay = q.type === "essay";
+      const isPractice = session.config.mode === "practice";
+      const isLast = session.currentIndex + 1 >= session.questions.length;
 
-      let nextPhase: Phase = "answering";
+      let resolvedPhase: Phase;
+      if (isPractice || isEssay) {
+        resolvedPhase = "answered";
+      } else if (isLast) {
+        resolvedPhase = "results";
+      } else {
+        resolvedPhase = "answering";
+      }
+
       setSession((s) => {
         if (!s) return s;
         const newAnswers = [
           ...s.answers,
           { questionIndex: s.currentIndex, userAnswer: answer, correct },
         ];
-        const practiceMode = s.config.mode === "practice";
-        const lastQuestion = s.currentIndex + 1 >= s.questions.length;
-
-        if (practiceMode || isEssay) {
-          nextPhase = "answered";
+        if (resolvedPhase === "answered") {
           return { ...s, answers: newAnswers };
         }
-        if (lastQuestion) {
-          nextPhase = "results";
+        if (resolvedPhase === "results") {
           return { ...s, answers: newAnswers, completed: true };
         }
-        nextPhase = "answering";
         return { ...s, answers: newAnswers, currentIndex: s.currentIndex + 1 };
       });
 
-      setPhase(nextPhase);
-      if (nextPhase === "answering") {
+      setPhase(resolvedPhase);
+      if (resolvedPhase === "answering") {
         setSelectedAnswer(null);
         setTextAnswer("");
       }
@@ -172,19 +176,20 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
     [session]
   );
 
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
   const nextQuestion = useCallback(() => {
-    let nextPhase: Phase = "answering";
-    setSession((s) => {
-      if (!s) return s;
-      if (s.currentIndex + 1 >= s.questions.length) {
-        nextPhase = "results";
-        return { ...s, completed: true };
-      }
-      nextPhase = "answering";
-      return { ...s, currentIndex: s.currentIndex + 1 };
-    });
-    setPhase(nextPhase);
-    if (nextPhase === "answering") {
+    const s = sessionRef.current;
+    if (!s) return;
+    const isLast = s.currentIndex + 1 >= s.questions.length;
+
+    if (isLast) {
+      setSession((prev) => (prev ? { ...prev, completed: true } : prev));
+      setPhase("results");
+    } else {
+      setSession((prev) => (prev ? { ...prev, currentIndex: prev.currentIndex + 1 } : prev));
+      setPhase("answering");
       setSelectedAnswer(null);
       setTextAnswer("");
     }
