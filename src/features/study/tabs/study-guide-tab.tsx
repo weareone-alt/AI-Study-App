@@ -9,6 +9,7 @@ import { GenerationProgress } from "@/components/generation-progress";
 import type { StudyGuideSection } from "@/lib/ai/ai-types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import { generateStudyGuideAction } from "@/app/(app)/study/section-actions";
+import { emitUsageChanged } from "@/lib/usage-event";
 
 interface StudyGuideTabProps {
   sections: StudyGuideSection[];
@@ -39,6 +40,7 @@ export function StudyGuideTab({
     }
 
     setGenerating(false);
+    emitUsageChanged();
   }, [sourceText, knowledge, onGenerated]);
 
   const populateFromKnowledge = useCallback(() => {

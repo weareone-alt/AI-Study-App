@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { GlossaryTerm } from "@/lib/ai/ai-types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import { generateGlossaryAction } from "@/app/(app)/study/section-actions";
+import { emitUsageChanged } from "@/lib/usage-event";
 
 interface GlossaryTabProps {
   terms: GlossaryTerm[];
@@ -41,6 +42,7 @@ export function GlossaryTab({
     }
 
     setGenerating(false);
+    emitUsageChanged();
   }, [sourceText, knowledge, onGenerated]);
 
   const populateFromKnowledge = useCallback(() => {

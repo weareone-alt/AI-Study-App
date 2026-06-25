@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { GenerationProgress } from "@/components/generation-progress";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import { generateSummaryAction } from "@/app/(app)/study/section-actions";
+import { emitUsageChanged } from "@/lib/usage-event";
 
 interface SummaryTabProps {
   summary: string;
@@ -38,6 +39,7 @@ export function SummaryTab({
     }
 
     setGenerating(false);
+    emitUsageChanged();
   }, [sourceText, knowledge, onGenerated]);
 
   const populateFromKnowledge = useCallback(() => {

@@ -17,6 +17,7 @@ import {
 import { useMounted } from "@/hooks/use-mounted";
 import { logAIEvent } from "@/lib/debug";
 import { generateQuizAction } from "@/app/(app)/study/actions";
+import { emitUsageChanged } from "@/lib/usage-event";
 import { buildQuizContext } from "@/prompts/quiz-context";
 
 import { QuizSetup } from "./quiz-setup";
@@ -110,6 +111,8 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
       } catch {
         setGenError("Quiz generation failed. Check your AI provider in Settings.");
         setPhase("setup");
+      } finally {
+        emitUsageChanged();
       }
     },
     [sourceText, knowledge, questionBank, onBankUpdate]

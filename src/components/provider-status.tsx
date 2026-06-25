@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
 import { getRateLimitAction } from "@/app/(app)/settings/actions";
 import { computeRateDisplay, type RateDisplay } from "@/lib/rate-limit";
+import { onUsageChanged } from "@/lib/usage-event";
 
 const POSITION_KEY = "ai-study-app:provider-pill-pos";
 
@@ -64,9 +65,11 @@ export function ProviderStatus() {
     }
     checkRateLimit();
     const interval = setInterval(checkRateLimit, 60000);
+    const unsubUsage = onUsageChanged(checkRateLimit);
     document.addEventListener("visibilitychange", checkRateLimit);
     return () => {
       clearInterval(interval);
+      unsubUsage();
       document.removeEventListener("visibilitychange", checkRateLimit);
     };
   }, []);

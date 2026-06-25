@@ -8,6 +8,7 @@ import { GenerationProgress } from "@/components/generation-progress";
 import type { Flashcard } from "@/lib/ai/ai-types";
 import type { DocumentKnowledge } from "@/lib/ai/knowledge/knowledge-types";
 import { generateFlashcardsAction } from "@/app/(app)/study/section-actions";
+import { emitUsageChanged } from "@/lib/usage-event";
 
 interface FlashcardTabProps {
   flashcards: Flashcard[];
@@ -71,6 +72,7 @@ export function FlashcardTab({
     }
 
     setGenerating(false);
+    emitUsageChanged();
   }, [sourceText, knowledge, onGenerated]);
 
   const activeDeck = useMemo(

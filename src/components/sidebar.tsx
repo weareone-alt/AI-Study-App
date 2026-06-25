@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
 import { getRateLimitAction } from "@/app/(app)/settings/actions";
 import { computeRateDisplay, type RateDisplay } from "@/lib/rate-limit";
+import { onUsageChanged } from "@/lib/usage-event";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -47,9 +48,11 @@ export function Sidebar() {
     }
     checkRate();
     const interval = setInterval(checkRate, 60000);
+    const unsubUsage = onUsageChanged(checkRate);
     document.addEventListener("visibilitychange", checkRate);
     return () => {
       clearInterval(interval);
+      unsubUsage();
       document.removeEventListener("visibilitychange", checkRate);
     };
   }, []);
