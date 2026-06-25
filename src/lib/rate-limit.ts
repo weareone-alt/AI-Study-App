@@ -30,7 +30,7 @@ export function computeRateDisplay(rl: {
     return { status: "critical", detail: reason, dotColor: "bg-red-500" };
   }
 
-  if (worst <= 0.2) {
+  if (worst <= 0.5) {
     const reason = tokPct < reqPct
       ? `${tokRemaining.toLocaleString()} tokens left`
       : `${reqRemaining} requests left`;
