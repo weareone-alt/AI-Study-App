@@ -130,12 +130,17 @@ export function FileUploader() {
 
       for (const uploadedFile of toProcess) {
         try {
-          const rawText = await extractTextFromFile(uploadedFile.file);
+          let rawText = await extractTextFromFile(uploadedFile.file);
 
           if (!rawText.trim()) {
             throw new Error(
               "No text could be extracted. The file may be a scanned document or image-only PDF."
             );
+          }
+
+          const MAX_TEXT = 500_000;
+          if (rawText.length > MAX_TEXT) {
+            rawText = rawText.slice(0, MAX_TEXT);
           }
 
           const result = await processTextAction(rawText, uploadedFile.file.name, uploadedFile.file.size);
