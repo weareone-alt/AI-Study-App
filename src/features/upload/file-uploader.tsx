@@ -175,10 +175,18 @@ export function FileUploader() {
         details: { filename, textLength: combinedText.length },
       });
 
-      const knowledgeResult = await extractKnowledgeAction(
-        combinedText,
-        filename
-      );
+      let knowledge;
+      try {
+        const knowledgeResult = await extractKnowledgeAction(
+          combinedText,
+          filename
+        );
+        knowledge = knowledgeResult.success
+          ? knowledgeResult.knowledge
+          : undefined;
+      } catch {
+        knowledge = undefined;
+      }
 
       const pack = {
         id: crypto.randomUUID(),
@@ -191,9 +199,7 @@ export function FileUploader() {
         glossary: [],
         generatedAt: new Date().toISOString(),
         status: "completed" as const,
-        knowledge: knowledgeResult.success
-          ? knowledgeResult.knowledge
-          : undefined,
+        knowledge,
       };
 
       saveStudyPack(pack);
