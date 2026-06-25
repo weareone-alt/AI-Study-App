@@ -1,4 +1,5 @@
 import { MobileNav } from "@/components/mobile-nav";
+import { ProviderStatus } from "@/components/provider-status";
 import { Sidebar } from "@/components/sidebar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -11,6 +12,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {children}
       </main>
+      <ProviderStatus />
       <MobileNav />
     </div>
   );

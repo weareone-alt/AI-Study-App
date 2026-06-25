@@ -12,7 +12,7 @@ import {
   PROVIDER_OPTIONS,
   type ProviderConfig,
 } from "@/lib/storage/provider-storage";
-import { testProviderAction, syncProviderAction, getInstalledModelsAction } from "./actions";
+import { testProviderAction, syncProviderAction, getInstalledModelsAction, getRateLimitAction } from "./actions";
 
 type TestStatus = "idle" | "testing" | "success" | "error";
 
@@ -27,6 +27,12 @@ export function AISettings() {
   const [loaded, setLoaded] = useState(false);
   const [copiedModel, setCopiedModel] = useState("");
   const [installedModels, setInstalledModels] = useState<string[]>([]);
+  const [rateLimit, setRateLimit] = useState<{
+    requestsRemaining?: number;
+    requestsLimit?: number;
+    tokensRemaining?: number;
+    tokensLimit?: number;
+  } | null>(null);
 
   useEffect(() => {
     const config = getProviderConfig();
@@ -42,6 +48,7 @@ export function AISettings() {
       }
     }
     setLoaded(true);
+    getRateLimitAction().then(setRateLimit).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -68,6 +75,7 @@ export function AISettings() {
 
       setTestStatus(result.success ? "success" : "error");
       setTestMessage(result.message);
+      getRateLimitAction().then(setRateLimit).catch(() => {});
     } catch {
       setTestStatus("error");
       setTestMessage("Connection test failed. Please try again.");
@@ -339,6 +347,33 @@ export function AISettings() {
           </div>
         </CardContent>
       </Card>
+
+      {rateLimit && rateLimit.requestsLimit && (
+        <Card>
+          <CardContent className="pt-1">
+            <p className="mb-2 text-sm font-medium">API Usage</p>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Requests</span>
+                <span className={rateLimit.requestsRemaining !== undefined && rateLimit.requestsRemaining < 5 ? "text-red-500 font-medium" : ""}>
+                  {rateLimit.requestsRemaining ?? "?"} / {rateLimit.requestsLimit} remaining
+                </span>
+              </div>
+              {rateLimit.tokensLimit && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Tokens</span>
+                  <span>
+                    {rateLimit.tokensRemaining?.toLocaleString() ?? "?"} / {rateLimit.tokensLimit.toLocaleString()} remaining
+                  </span>
+                </div>
+              )}
+              <p className="text-muted-foreground text-[10px]">
+                Updates after each AI request
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -131,6 +131,14 @@ export interface AICompletionRequest {
   maxTokens: number;
 }
 
+export interface RateLimitInfo {
+  requestsLimit?: number;
+  requestsRemaining?: number;
+  tokensLimit?: number;
+  tokensRemaining?: number;
+}
+
 export interface AICompletionResponse {
   text: string;
+  rateLimit?: RateLimitInfo;
 }

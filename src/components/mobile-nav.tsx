@@ -2,28 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 
 import { navItems } from "@/config/navigation";
 import { cn } from "@/lib/utils";
-import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
 
 export function MobileNav() {
   const pathname = usePathname();
-  const [providerLabel, setProviderLabel] = useState("");
-
-  useEffect(() => {
-    function update() {
-      const config = getProviderConfig();
-      if (config) {
-        const opt = PROVIDER_OPTIONS.find((o) => o.value === config.provider);
-        setProviderLabel(opt?.label ?? config.provider);
-      }
-    }
-    update();
-    window.addEventListener("focus", update);
-    return () => window.removeEventListener("focus", update);
-  }, []);
 
   return (
     <nav
@@ -35,7 +19,6 @@ export function MobileNav() {
         {navItems.map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(item.href + "/");
-          const isSettings = item.href === "/settings";
           return (
             <Link
               key={item.href}
@@ -48,7 +31,7 @@ export function MobileNav() {
               )}
             >
               <item.icon className="size-5" />
-              <span>{isSettings && providerLabel ? providerLabel.split(" ")[0] : item.label}</span>
+              <span>{item.label}</span>
             </Link>
           );
         })}

@@ -1,4 +1,5 @@
 import type { AIProvider, AIProviderName } from "../ai-client";
+import type { RateLimitInfo } from "../ai-types";
 import { logError, logInfo } from "@/lib/debug";
 import { buildCompletionRequest } from "./ai-request";
 import {
@@ -20,6 +21,7 @@ export class AIOrchestrator {
   private model = "";
   private config: OrchestratorConfig;
   private dynamicConfig: DynamicProviderConfig | null = null;
+  private lastRateLimit: RateLimitInfo | null = null;
 
   constructor(config?: Partial<OrchestratorConfig>) {
     this.config = { ...DEFAULT_ORCHESTRATOR_CONFIG, ...config };
@@ -27,6 +29,10 @@ export class AIOrchestrator {
 
   getDynamicConfig(): DynamicProviderConfig | null {
     return this.dynamicConfig ? { ...this.dynamicConfig } : null;
+  }
+
+  getRateLimit(): RateLimitInfo | null {
+    return this.lastRateLimit;
   }
 
   clearDynamicConfig(): void {
@@ -135,6 +141,10 @@ export class AIOrchestrator {
           throw new Error("Empty response from AI provider.");
         }
 
+        if (result.rateLimit) {
+          this.lastRateLimit = result.rateLimit;
+        }
+
         logInfo("AI Orchestrator", "Request completed", {
           stage: "Response",
           details: {
@@ -142,6 +152,10 @@ export class AIOrchestrator {
             provider: this.providerName,
             attempt: attempt + 1,
             responseLength: result.text.length,
+            ...(result.rateLimit ? {
+              rateLimitRequests: `${result.rateLimit.requestsRemaining}/${result.rateLimit.requestsLimit}`,
+              rateLimitTokens: `${result.rateLimit.tokensRemaining}/${result.rateLimit.tokensLimit}`,
+            } : {}),
           },
           durationMs: latencyMs,
         });

@@ -129,3 +129,13 @@ export async function syncProviderAction(
     model: model || undefined,
   });
 }
+
+export async function getRateLimitAction(): Promise<{
+  requestsRemaining?: number;
+  requestsLimit?: number;
+  tokensRemaining?: number;
+  tokensLimit?: number;
+} | null> {
+  const orchestrator = getOrchestrator();
+  return orchestrator.getRateLimit();
+}
