@@ -9,7 +9,7 @@ interface RetryOptions<T> {
 export async function withRetry<T>(
   operation: () => Promise<T>,
   options: RetryOptions<T>
-): Promise<{ data: T; retries: number; usedFallback: boolean }> {
+): Promise<{ data: T; retries: number; usedFallback: boolean; lastError: Error | null }> {
   const { retries, fallback, label = "operation" } = options;
   let lastError: Error | null = null;
 
@@ -21,7 +21,7 @@ export async function withRetry<T>(
         logInfo("Retry", `${label} succeeded on attempt ${attempt + 1}`);
       }
 
-      return { data, retries: attempt, usedFallback: false };
+      return { data, retries: attempt, usedFallback: false, lastError: null };
     } catch (e) {
       lastError = e instanceof Error ? e : new Error(String(e));
 
@@ -38,7 +38,7 @@ export async function withRetry<T>(
 
   logWarning("Retry", `${label} exhausted all ${retries + 1} attempts — using fallback`);
 
-  return { data: fallback(), retries: retries + 1, usedFallback: true };
+  return { data: fallback(), retries: retries + 1, usedFallback: true, lastError };
 }
 
 function sleep(ms: number): Promise<void> {

@@ -375,7 +375,11 @@ export function FileUploader() {
           <p className="text-destructive text-sm" role="alert">
             {errorMsg}
           </p>
-          <Button onClick={processFiles} variant="outline">
+          <Button onClick={() => {
+            setFiles((prev) => prev.map((f) => f.status === "error" ? { ...f, status: "ready" as const, error: undefined } : f));
+            setPhase("idle");
+            setErrorMsg(undefined);
+          }} variant="outline">
             Retry
           </Button>
         </div>

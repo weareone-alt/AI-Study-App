@@ -15,6 +15,20 @@ import {
 } from "@/prompts/section-prompts";
 import { logAIEvent, logError } from "@/lib/debug";
 
+function describeError(lastError: Error | null, feature: string): string {
+  const msg = lastError?.message?.toLowerCase() ?? "";
+  if (msg.includes("rate limit") || msg.includes("429") || msg.includes("too many") || msg.includes("tokens")) {
+    return `Rate limit reached. Wait 1 minute for reset, then try again.`;
+  }
+  if (msg.includes("timed out") || msg.includes("timeout")) {
+    return `AI request timed out. Try again or switch to a different provider.`;
+  }
+  if (msg.includes("api key") || msg.includes("unauthorized") || msg.includes("401")) {
+    return `API key is invalid. Check your key in Settings.`;
+  }
+  return `Could not generate ${feature}. Check your AI provider in Settings and try again.`;
+}
+
 export async function generateSummaryService(
   sourceText: string,
   knowledge?: DocumentKnowledge
@@ -25,7 +39,7 @@ export async function generateSummaryService(
   const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
-  const { data, usedFallback } = await withRetry(
+  const { data, usedFallback, lastError } = await withRetry(
     async () => {
       const prompt = buildSummaryPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
@@ -54,7 +68,7 @@ export async function generateSummaryService(
 
   if (usedFallback || !data) {
     logError("Summary", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate summary. Check your AI provider in Settings and try again." };
+    return { success: false, error: describeError(lastError, "summary") };
   }
 
   logAIEvent({
@@ -76,7 +90,7 @@ export async function generateFlashcardsService(
   const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
-  const { data, usedFallback } = await withRetry(
+  const { data, usedFallback, lastError } = await withRetry(
     async () => {
       const prompt = buildFlashcardsPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
@@ -113,7 +127,7 @@ export async function generateFlashcardsService(
 
   if (usedFallback || data.length === 0) {
     logError("Flashcards", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate flashcards. Check your AI provider in Settings and try again." };
+    return { success: false, error: describeError(lastError, "flashcards") };
   }
 
   logAIEvent({
@@ -135,7 +149,7 @@ export async function generateStudyGuideService(
   const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
-  const { data, usedFallback } = await withRetry(
+  const { data, usedFallback, lastError } = await withRetry(
     async () => {
       const prompt = buildStudyGuidePrompt(input, knowledge);
       const orchestrator = getOrchestrator();
@@ -176,7 +190,7 @@ export async function generateStudyGuideService(
 
   if (usedFallback || data.length === 0) {
     logError("Study Guide", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate study guide. Check your AI provider in Settings and try again." };
+    return { success: false, error: describeError(lastError, "study guide") };
   }
 
   logAIEvent({
@@ -198,7 +212,7 @@ export async function generateGlossaryService(
   const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
-  const { data, usedFallback } = await withRetry(
+  const { data, usedFallback, lastError } = await withRetry(
     async () => {
       const prompt = buildGlossaryPrompt(input, knowledge);
       const orchestrator = getOrchestrator();
@@ -235,7 +249,7 @@ export async function generateGlossaryService(
 
   if (usedFallback || data.length === 0) {
     logError("Glossary", "Failed", { durationMs: elapsed });
-    return { success: false, error: "Could not generate glossary. Check your AI provider in Settings and try again." };
+    return { success: false, error: describeError(lastError, "glossary") };
   }
 
   logAIEvent({
