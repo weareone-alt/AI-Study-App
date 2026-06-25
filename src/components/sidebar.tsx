@@ -11,13 +11,13 @@ import { navItems } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
 import { getRateLimitAction } from "@/app/(app)/settings/actions";
+import { computeRateDisplay, type RateDisplay } from "@/lib/rate-limit";
 
 export function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [providerLabel, setProviderLabel] = useState("");
-  const [rateDot, setRateDot] = useState("bg-green-500");
-  const [rateDetail, setRateDetail] = useState("");
+  const [rate, setRate] = useState<RateDisplay>({ status: "none", detail: "", dotColor: "bg-gray-400" });
 
   useEffect(() => {
     function updateLabel() {
@@ -40,25 +40,9 @@ export function Sidebar() {
 
   useEffect(() => {
     function checkRate() {
-      getRateLimitAction().then((rl) => {
-        if (!rl || !rl.requestsLimit) {
-          setRateDot("bg-green-500");
-          setRateDetail("");
-          return;
-        }
-        const remaining = rl.requestsRemaining ?? rl.requestsLimit;
-        const pct = remaining / rl.requestsLimit;
-        if (pct <= 0) {
-          setRateDot("bg-red-500");
-          setRateDetail("Limit reached");
-        } else if (pct <= 0.2) {
-          setRateDot("bg-amber-500");
-          setRateDetail(`${remaining} left`);
-        } else {
-          setRateDot("bg-green-500");
-          setRateDetail(`${remaining}/${rl.requestsLimit}`);
-        }
-      }).catch(() => {});
+      getRateLimitAction()
+        .then((rl) => setRate(computeRateDisplay(rl)))
+        .catch(() => {});
     }
     checkRate();
     const interval = setInterval(checkRate, 30000);
@@ -139,15 +123,15 @@ export function Sidebar() {
               "bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors",
               collapsed ? "justify-center" : ""
             )}
-            title={`${providerLabel}${rateDetail ? ` — ${rateDetail}` : ""}`}
+            title={`${providerLabel}${rate.detail ? ` — ${rate.detail}` : ""}`}
           >
             <Bot className="size-3.5 shrink-0" />
-            <span className={cn("size-1.5 shrink-0 rounded-full", rateDot)} />
+            <span className={cn("size-1.5 shrink-0 rounded-full", rate.dotColor)} />
             {!collapsed && (
               <span className="flex min-w-0 flex-col">
                 <span className="truncate">{providerLabel}</span>
-                {rateDetail && (
-                  <span className="text-[10px] opacity-70">{rateDetail}</span>
+                {rate.detail && (
+                  <span className="text-[10px] opacity-70">{rate.detail}</span>
                 )}
               </span>
             )}

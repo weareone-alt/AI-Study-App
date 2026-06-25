@@ -7,8 +7,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
 import { getRateLimitAction } from "@/app/(app)/settings/actions";
-
-type Status = "ok" | "warning" | "critical" | "unknown";
+import { computeRateDisplay, type RateDisplay } from "@/lib/rate-limit";
 
 const POSITION_KEY = "ai-study-app:provider-pill-pos";
 
@@ -31,8 +30,7 @@ function savePosition(x: number, y: number) {
 export function ProviderStatus() {
   const router = useRouter();
   const [label, setLabel] = useState("");
-  const [status, setStatus] = useState<Status>("unknown");
-  const [detail, setDetail] = useState("");
+  const [rate, setRate] = useState<RateDisplay>({ status: "none", detail: "", dotColor: "bg-gray-400" });
   const pillRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const dragMoved = useRef(false);
@@ -41,12 +39,7 @@ export function ProviderStatus() {
 
   useEffect(() => {
     const saved = loadPosition();
-    if (saved) {
-      const clamped = clampToViewport(saved.x, saved.y);
-      setPos(clamped);
-    } else {
-      setPos({ x: window.innerWidth - 130, y: 12 });
-    }
+    setPos(saved ?? { x: window.innerWidth - 130, y: 12 });
   }, []);
 
   useEffect(() => {
@@ -64,25 +57,9 @@ export function ProviderStatus() {
 
   useEffect(() => {
     function checkRateLimit() {
-      getRateLimitAction().then((rl) => {
-        if (!rl || !rl.requestsLimit) {
-          setStatus("ok");
-          setDetail("");
-          return;
-        }
-        const remaining = rl.requestsRemaining ?? rl.requestsLimit;
-        const pct = remaining / rl.requestsLimit;
-        if (pct <= 0) {
-          setStatus("critical");
-          setDetail("Rate limit reached");
-        } else if (pct <= 0.2) {
-          setStatus("warning");
-          setDetail(`${remaining} requests left`);
-        } else {
-          setStatus("ok");
-          setDetail(`${remaining}/${rl.requestsLimit}`);
-        }
-      }).catch(() => {});
+      getRateLimitAction()
+        .then((rl) => setRate(computeRateDisplay(rl)))
+        .catch(() => {});
     }
     checkRateLimit();
     const interval = setInterval(checkRateLimit, 30000);
@@ -109,28 +86,17 @@ export function ProviderStatus() {
   function onPointerMove(e: React.PointerEvent) {
     if (!dragging.current) return;
     dragMoved.current = true;
-    const newX = e.clientX - offset.current.x;
-    const newY = e.clientY - offset.current.y;
-    const clamped = clampToViewport(newX, newY);
+    const clamped = clampToViewport(e.clientX - offset.current.x, e.clientY - offset.current.y);
     setPos(clamped);
   }
 
   function onPointerUp() {
     dragging.current = false;
     if (pos) savePosition(pos.x, pos.y);
-    if (!dragMoved.current) {
-      router.push("/settings");
-    }
+    if (!dragMoved.current) router.push("/settings");
   }
 
   if (!label || !pos) return null;
-
-  const dotColor = {
-    ok: "bg-green-500",
-    warning: "bg-amber-500",
-    critical: "bg-red-500",
-    unknown: "bg-gray-500",
-  }[status];
 
   return (
     <div
@@ -141,15 +107,14 @@ export function ProviderStatus() {
       className={cn(
         "fixed z-40 flex cursor-grab items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-sm select-none touch-none lg:hidden",
         "bg-background/90 backdrop-blur",
-        status === "critical" && "border-red-500/50",
-        status === "warning" && "border-amber-500/50",
-        dragging.current && "cursor-grabbing",
+        rate.status === "critical" && "border-red-500/50",
+        rate.status === "warning" && "border-amber-500/50",
       )}
       style={{ left: pos.x, top: pos.y }}
-      title={detail || label}
+      title={rate.detail || label}
     >
       <Bot className="size-3.5" />
-      <span className={cn("size-1.5 rounded-full", dotColor)} />
+      <span className={cn("size-1.5 rounded-full", rate.dotColor)} />
       <span className="text-muted-foreground max-w-16 truncate">{label}</span>
     </div>
   );
