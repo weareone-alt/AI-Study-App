@@ -34,6 +34,14 @@ export async function processTextAction(
   filename: string,
   fileSize: number
 ): Promise<ProcessResult> {
+  const MAX_TEXT_LENGTH = 500_000;
+  if (rawText.length > MAX_TEXT_LENGTH) {
+    return {
+      success: false,
+      error: `Text is too large (${Math.round(rawText.length / 1000)}K chars). Maximum is ${MAX_TEXT_LENGTH / 1000}K characters.`,
+    };
+  }
+
   try {
     const text = cleanText(rawText);
 

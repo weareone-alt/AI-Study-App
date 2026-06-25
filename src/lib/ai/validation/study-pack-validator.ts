@@ -97,5 +97,10 @@ function validateGlossary(raw: unknown): ValidatedGlossaryTerm[] {
         typeof item.definition === "string" &&
         item.definition.length > 0
     )
-    .map(({ term, definition }) => ({ term, definition }));
+    .map((item) => {
+      const result: ValidatedGlossaryTerm = { term: item.term, definition: item.definition };
+      if (typeof item.difficulty === "string" && item.difficulty.length > 0) result.difficulty = item.difficulty;
+      if (Array.isArray(item.relatedTerms)) result.relatedTerms = item.relatedTerms.filter((t: unknown) => typeof t === "string");
+      return result;
+    });
 }

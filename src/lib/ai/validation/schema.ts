@@ -35,6 +35,8 @@ export interface ValidatedFlashcard {
 export interface ValidatedGlossaryTerm {
   term: string;
   definition: string;
+  difficulty?: string;
+  relatedTerms?: string[];
 }
 
 export interface ValidatedStudyGuideSection {

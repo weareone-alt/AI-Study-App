@@ -1,31 +1,18 @@
 import type { DocumentKnowledge } from "./knowledge-types";
 import { buildKnowledgeExtractionPrompt } from "./knowledge-prompt";
+import { isLocalProvider, getMaxInput } from "../constants";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseJSON } from "../parser/json-parser";
 import { withRetry } from "../safety/retry-system";
 import { withTimeout } from "../safety/timeout-handler";
 import { logAIEvent, logError } from "@/lib/debug";
 
-const MAX_INPUT_LOCAL = 15_000;
-const MAX_INPUT_CLOUD = 100_000;
-
-function isLocal(): boolean {
-  const orchestrator = getOrchestrator();
-  const dc = orchestrator.getDynamicConfig();
-  const provider = dc?.provider ?? process.env.AI_PROVIDER ?? "ollama";
-  return provider.toLowerCase() === "ollama";
-}
-
-function getMaxInput(): number {
-  return isLocal() ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
-}
-
 function getTimeoutMs(): number {
-  return isLocal() ? 90000 : 180000;
+  return isLocalProvider() ? 90000 : 180000;
 }
 
 function getMaxTokens(): number {
-  return isLocal() ? 2048 : 4096;
+  return isLocalProvider() ? 2048 : 4096;
 }
 
 export function emptyKnowledge(): DocumentKnowledge {
@@ -406,7 +393,7 @@ async function extractChunk(
   chunkIndex: number,
   totalChunks: number
 ): Promise<DocumentKnowledge> {
-  const prompt = buildKnowledgeExtractionPrompt(chunkText, filename, isLocal());
+  const prompt = buildKnowledgeExtractionPrompt(chunkText, filename, isLocalProvider());
   const orchestrator = getOrchestrator();
   const response = await withTimeout(
     orchestrator.complete({
@@ -446,7 +433,7 @@ export async function extractDocumentKnowledge(
   const { data, usedFallback } = await withRetry(
     async () => {
       if (!isLargeDocument) {
-        const prompt = buildKnowledgeExtractionPrompt(trimmed, filename, isLocal());
+        const prompt = buildKnowledgeExtractionPrompt(trimmed, filename, isLocalProvider());
         const orchestrator = getOrchestrator();
         const response = await withTimeout(
           orchestrator.complete({

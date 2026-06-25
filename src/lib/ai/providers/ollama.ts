@@ -30,7 +30,7 @@ export function createOllamaProvider(model?: string): AIProvider {
               { role: "user", content: request.userPrompt },
             ],
             options: {
-              num_predict: Math.min(request.maxTokens, 2048),
+              num_predict: Math.min(request.maxTokens, 4096),
               temperature: 0.3,
               num_ctx: 8192,
             },

@@ -20,6 +20,7 @@ export function createOpenAIProvider(
         model: request.model || defaultModel,
         instructions: request.systemPrompt,
         input: request.userPrompt,
+        max_output_tokens: request.maxTokens,
       });
 
       const text = response.output_text;

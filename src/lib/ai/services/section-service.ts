@@ -1,6 +1,7 @@
 import type { Flashcard, GlossaryTerm, StudyGuideSection } from "../ai-types";
 import type { DocumentKnowledge } from "../knowledge/knowledge-types";
 import { normalizeStudyPack } from "../normalize/study-pack-normalizer";
+import { capInput, SERVICE_TIMEOUT_MS } from "../constants";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseJSON } from "../parser/json-parser";
 import { withRetry } from "../safety/retry-system";
@@ -14,23 +15,6 @@ import {
 } from "@/prompts/section-prompts";
 import { logAIEvent, logError } from "@/lib/debug";
 
-const MAX_INPUT_LOCAL = 15_000;
-const MAX_INPUT_CLOUD = 100_000;
-const TIMEOUT_MS = 120000;
-
-function getMaxInput(): number {
-  const orchestrator = getOrchestrator();
-  const dc = orchestrator.getDynamicConfig();
-  const provider = dc?.provider ?? process.env.AI_PROVIDER ?? "ollama";
-  return provider === "ollama" ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
-}
-
-function cap(text: string): string {
-  const trimmed = text.trim();
-  const limit = getMaxInput();
-  return trimmed.length > limit ? trimmed.slice(0, limit) : trimmed;
-}
-
 export async function generateSummaryService(
   sourceText: string,
   knowledge?: DocumentKnowledge
@@ -38,7 +22,7 @@ export async function generateSummaryService(
   const start = Date.now();
   logAIEvent({ feature: "Summary", stage: "Start", message: "Generating" });
 
-  const input = cap(sourceText);
+  const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
   const { data, usedFallback } = await withRetry(
@@ -49,7 +33,7 @@ export async function generateSummaryService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 2048,
-          timeoutMs: TIMEOUT_MS,
+          timeoutMs: SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "summary",
         });
@@ -89,7 +73,7 @@ export async function generateFlashcardsService(
   const start = Date.now();
   logAIEvent({ feature: "Flashcards", stage: "Start", message: "Generating" });
 
-  const input = cap(sourceText);
+  const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
   const { data, usedFallback } = await withRetry(
@@ -100,7 +84,7 @@ export async function generateFlashcardsService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 4096,
-          timeoutMs: TIMEOUT_MS,
+          timeoutMs: SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "flashcards",
         });
@@ -147,7 +131,7 @@ export async function generateStudyGuideService(
   const start = Date.now();
   logAIEvent({ feature: "Study Guide", stage: "Start", message: "Generating" });
 
-  const input = cap(sourceText);
+  const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
   const { data, usedFallback } = await withRetry(
@@ -158,7 +142,7 @@ export async function generateStudyGuideService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 4096,
-          timeoutMs: TIMEOUT_MS,
+          timeoutMs: SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "study-guide",
         });
@@ -210,7 +194,7 @@ export async function generateGlossaryService(
   const start = Date.now();
   logAIEvent({ feature: "Glossary", stage: "Start", message: "Generating" });
 
-  const input = cap(sourceText);
+  const input = capInput(sourceText);
   if (!input) return { success: false, error: "No source text." };
 
   const { data, usedFallback } = await withRetry(
@@ -221,7 +205,7 @@ export async function generateGlossaryService(
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           maxTokens: 2048,
-          timeoutMs: TIMEOUT_MS,
+          timeoutMs: SERVICE_TIMEOUT_MS,
           maxRetries: 0,
           label: "glossary",
         });

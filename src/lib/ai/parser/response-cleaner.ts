@@ -37,9 +37,7 @@ function extractJSONBlock(text: string): string {
 function fixTrailingCommas(text: string): string {
   return text
     .replace(/,\s*}/g, "}")
-    .replace(/,\s*]/g, "]")
-    .replace(/}\s*{/g, "},{")
-    .replace(/"\s*{/g, '",{');
+    .replace(/,\s*]/g, "]");
 }
 
 function fixControlChars(text: string): string {

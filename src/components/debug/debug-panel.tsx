@@ -112,7 +112,7 @@ export function DebugPanel() {
     navigator.clipboard.writeText(report).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    });
+    }).catch(() => {});
   }, [events, filter]);
 
   if (process.env.NODE_ENV === "production") return null;
@@ -123,7 +123,7 @@ export function DebugPanel() {
     return (
       <button
         onClick={() => setOpen(true)}
-        className="bg-card ring-border fixed right-4 bottom-4 z-50 flex size-10 items-center justify-center rounded-full shadow-lg ring-1 lg:bottom-4"
+        className="bg-card ring-border fixed right-4 bottom-20 z-40 flex size-10 items-center justify-center rounded-full shadow-lg ring-1 lg:bottom-4"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         aria-label="Open debug panel"
       >

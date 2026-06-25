@@ -1,8 +1,7 @@
-import { FileText, Library, Upload } from "lucide-react";
+import { Library, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { ProviderSetupPrompt } from "@/components/provider-setup-prompt";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,6 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
+import { RecentPacks } from "./recent-packs";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -67,15 +68,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-4 text-lg font-medium">Recent Study Materials</h2>
-        <EmptyState
-          icon={FileText}
-          title="No study materials"
-          description="Upload your notes, PDFs, or documents to get started."
-          action={{ label: "Upload Materials", href: "/upload" }}
-        />
-      </section>
+      <RecentPacks />
     </div>
   );
 }

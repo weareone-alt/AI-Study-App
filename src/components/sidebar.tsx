@@ -1,32 +1,15 @@
 "use client";
 
-import {
-  BookOpen,
-  Home,
-  Library,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-  Swords,
-  Upload,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { navItems } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
-
-const navItems = [
-  { href: "/dashboard", label: "Home", icon: Home },
-  { href: "/upload", label: "Upload", icon: Upload },
-  { href: "/library", label: "Library", icon: Library },
-  { href: "/study", label: "Study", icon: BookOpen },
-  { href: "/arena", label: "Arena", icon: Swords },
-  { href: "/settings", label: "Settings", icon: Settings },
-] as const;
 
 export function Sidebar() {
   const pathname = usePathname();

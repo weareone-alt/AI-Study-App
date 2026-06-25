@@ -3,6 +3,8 @@
 import { getOrchestrator } from "@/lib/ai/orchestrator/ai-orchestrator";
 import type { AIProvider, AIProviderName } from "@/lib/ai/ai-client";
 
+const VALID_PROVIDERS = ["ollama", "groq", "gemini", "openai", "anthropic"];
+
 interface TestResult {
   success: boolean;
   provider: string;
@@ -10,34 +12,40 @@ interface TestResult {
   latencyMs?: number;
 }
 
+function isValidProvider(provider: string): provider is AIProviderName {
+  return VALID_PROVIDERS.includes(provider);
+}
+
 async function createTestProvider(
-  provider: string,
-  apiKey?: string,
-  model?: string
+  provider: AIProviderName,
+  apiKey: string | undefined,
+  model: string | undefined
 ): Promise<AIProvider> {
   switch (provider) {
     case "anthropic": {
+      if (!apiKey) throw new Error("Anthropic API key is required.");
       const { createAnthropicProvider } = await import("@/lib/ai/providers/anthropic");
-      return createAnthropicProvider(apiKey!, model);
+      return createAnthropicProvider(apiKey, model);
     }
     case "openai": {
+      if (!apiKey) throw new Error("OpenAI API key is required.");
       const { createOpenAIProvider } = await import("@/lib/ai/providers/openai");
-      return createOpenAIProvider(apiKey!, model);
+      return createOpenAIProvider(apiKey, model);
     }
     case "gemini": {
+      if (!apiKey) throw new Error("Gemini API key is required.");
       const { createGeminiProvider } = await import("@/lib/ai/providers/gemini");
-      return createGeminiProvider(apiKey!, model);
+      return createGeminiProvider(apiKey, model);
     }
     case "groq": {
+      if (!apiKey) throw new Error("Groq API key is required.");
       const { createGroqProvider } = await import("@/lib/ai/providers/groq");
-      return createGroqProvider(apiKey!, model);
+      return createGroqProvider(apiKey, model);
     }
     case "ollama": {
       const { createOllamaProvider } = await import("@/lib/ai/providers/ollama");
       return createOllamaProvider(model);
     }
-    default:
-      throw new Error(`Unknown provider: ${provider}`);
   }
 }
 
@@ -46,6 +54,10 @@ export async function testProviderAction(
   apiKey?: string,
   model?: string
 ): Promise<TestResult> {
+  if (!isValidProvider(provider)) {
+    return { success: false, provider, message: `Invalid provider: ${provider}` };
+  }
+
   const start = Date.now();
   const trimmedKey = apiKey?.trim() || undefined;
 
@@ -107,10 +119,12 @@ export async function syncProviderAction(
   apiKey?: string,
   model?: string
 ): Promise<void> {
+  if (!isValidProvider(provider)) return;
+
   const trimmedKey = apiKey?.trim() || undefined;
   const orchestrator = getOrchestrator();
   orchestrator.setDynamicConfig({
-    provider: provider as AIProviderName,
+    provider,
     apiKey: trimmedKey,
     model: model || undefined,
   });

@@ -1,26 +1,10 @@
 "use client";
 
-import {
-  BookOpen,
-  Home,
-  Library,
-  Settings,
-  Swords,
-  Upload,
-} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { navItems } from "@/config/navigation";
 import { cn } from "@/lib/utils";
-
-const navItems = [
-  { href: "/dashboard", label: "Home", icon: Home },
-  { href: "/upload", label: "Upload", icon: Upload },
-  { href: "/library", label: "Library", icon: Library },
-  { href: "/study", label: "Study", icon: BookOpen },
-  { href: "/arena", label: "Arena", icon: Swords },
-  { href: "/settings", label: "Settings", icon: Settings },
-] as const;
 
 export function MobileNav() {
   const pathname = usePathname();

@@ -41,13 +41,13 @@ const features = [
   },
   {
     icon: Sparkles,
-    title: "AI Explanations",
-    description: "Get clear explanations for concepts you find difficult",
+    title: "Concept Explorer",
+    description: "Browse extracted concepts, relationships, and key people",
   },
   {
     icon: Upload,
     title: "Multiple Formats",
-    description: "Upload PDFs, DOCX, PPTX, text files, and images",
+    description: "Upload PDFs, Word documents, and text files",
   },
 ];
 

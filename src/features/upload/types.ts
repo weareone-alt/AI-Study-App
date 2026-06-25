@@ -49,5 +49,5 @@ export const ALL_ACCEPTED_MIME_TYPES = Object.values(
 
 export const ACCEPT_STRING = [
   ...ALL_ACCEPTED_MIME_TYPES,
-  ...ALL_ACCEPTED_EXTENSIONS.map((ext) => `.${ext}`),
+  ...ALL_ACCEPTED_EXTENSIONS,
 ].join(",");

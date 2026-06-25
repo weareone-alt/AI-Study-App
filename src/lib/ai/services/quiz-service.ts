@@ -1,5 +1,6 @@
 import type { QuizConfig, QuizQuestion, QuizQuestionType } from "../ai-types";
 import { normalizeQuiz } from "../normalize/quiz-normalizer";
+import { getMaxInput, SERVICE_TIMEOUT_MS } from "../constants";
 import { getOrchestrator } from "../orchestrator/ai-orchestrator";
 import { parseQuizResponse } from "../parser/json-parser";
 import { fallbackQuiz } from "../safety/fallback-data";
@@ -11,17 +12,6 @@ import {
   buildQuizUserPrompt,
 } from "@/prompts/quiz-prompt";
 import { logAIEvent, logError, logWarning } from "@/lib/debug";
-
-const MAX_INPUT_LOCAL = 15_000;
-const MAX_INPUT_CLOUD = 100_000;
-const SERVICE_TIMEOUT_MS = 120000;
-
-function getMaxInput(): number {
-  const orchestrator = getOrchestrator();
-  const dc = orchestrator.getDynamicConfig();
-  const provider = dc?.provider ?? process.env.AI_PROVIDER ?? "ollama";
-  return provider === "ollama" ? MAX_INPUT_LOCAL : MAX_INPUT_CLOUD;
-}
 const BUFFER_QUESTIONS = 3;
 
 export async function generateQuizService(

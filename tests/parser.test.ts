@@ -41,10 +41,11 @@ describe("Response Cleaner", () => {
     assert.doesNotThrow(() => JSON.parse(result));
   });
 
-  it("fixes missing commas between objects", () => {
-    const input = '{"a":1}{"b":2}';
+  it("does not corrupt concatenated objects by injecting commas", () => {
+    const input = '{"text": "a}{b"}';
     const result = cleanResponse(input);
-    assert.ok(result.includes(","));
+    const parsed = JSON.parse(result);
+    assert.strictEqual(parsed.text, "a}{b");
   });
 });
 
