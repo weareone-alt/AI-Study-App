@@ -8,7 +8,7 @@ export function GlobalErrorBoundary({
   children: React.ReactNode;
 }) {
   return (
-    <ErrorBoundary feature="App" fallbackHome="/">
+    <ErrorBoundary feature="App" fallbackHome="/dashboard">
       {children}
     </ErrorBoundary>
   );

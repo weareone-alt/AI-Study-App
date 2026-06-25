@@ -30,6 +30,8 @@ function sanitize(
         typeof value === "string"
           ? `[redacted ${value.length} chars]`
           : "[redacted]";
+    } else if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+      cleaned[key] = sanitize(value as Record<string, unknown>);
     } else {
       cleaned[key] = value;
     }

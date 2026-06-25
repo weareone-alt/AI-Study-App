@@ -72,7 +72,7 @@ export function saveStudyPack(pack: StudyPack): boolean {
 export function getStudyPacks(): StudyPack[] {
   return readPacks().sort(
     (a, b) =>
-      new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime()
+      (new Date(b.generatedAt).getTime() || 0) - (new Date(a.generatedAt).getTime() || 0)
   );
 }
 

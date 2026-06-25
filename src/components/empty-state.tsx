@@ -23,7 +23,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-      <div className="bg-muted flex size-12 items-center justify-center rounded-full">
+      <div className="bg-muted flex size-12 items-center justify-center rounded-full" aria-hidden="true">
         <Icon className="text-muted-foreground size-6" />
       </div>
       <div className="flex flex-col gap-1">

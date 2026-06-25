@@ -25,9 +25,12 @@ interface QuizSetupProps {
 }
 
 export function QuizSetup({ initialConfig, onStart, onStartFromBank, bankSize = 0 }: QuizSetupProps) {
-  const [count, setCount] = useState<number | "custom">(
-    initialConfig.questionCount
-  );
+  const [count, setCount] = useState<number | "custom">(() => {
+    const presets = QUESTION_COUNT_OPTIONS as readonly number[];
+    return presets.includes(initialConfig.questionCount)
+      ? initialConfig.questionCount
+      : "custom";
+  });
   const [customCount, setCustomCount] = useState(
     String(initialConfig.questionCount)
   );

@@ -320,7 +320,7 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
             Question {session.currentIndex + 1} of {total}
           </p>
           <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs capitalize">
-            {question.type.replaceAll("_", " ")}
+            {question.type.replace(/_/g, " ")}
           </span>
         </div>
         {question.sourceConcept && (

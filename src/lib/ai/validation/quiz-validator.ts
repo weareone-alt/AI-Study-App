@@ -163,8 +163,8 @@ function fixMultipleChoiceOptions(
   return null;
 }
 
-function padOptions(options: string[], correctAnswer: string): string[] {
-  // Ensure correct answer is present
+function padOptions(input: string[], correctAnswer: string): string[] {
+  const options = [...input];
   if (
     !options.includes(correctAnswer) &&
     !options.find((o) => o.toLowerCase() === correctAnswer.toLowerCase())
