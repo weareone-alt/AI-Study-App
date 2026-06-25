@@ -51,9 +51,10 @@ function validateQuestion(raw: unknown): ValidatedQuizQuestion | null {
     correctAnswer = normalizeTrueFalse(correctAnswer);
   }
 
+  const sourceConceptRaw = item.sourceConcept ?? item.source_concept;
   const sourceConcept =
-    typeof item.sourceConcept === "string" && item.sourceConcept.length > 0
-      ? item.sourceConcept
+    typeof sourceConceptRaw === "string" && sourceConceptRaw.length > 0
+      ? sourceConceptRaw
       : undefined;
 
   return {

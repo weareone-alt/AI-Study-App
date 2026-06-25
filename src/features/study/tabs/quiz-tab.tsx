@@ -119,10 +119,9 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
         const matchCount = keywords.filter((w) => userText.includes(w)).length;
         correct = keywords.length > 0 && matchCount / keywords.length >= 0.4;
       } else if (q.type === "short_answer" || q.type === "fill_in_blank") {
-        const userWords = userText.split(/\s+/).filter((w) => w.length > 0);
         const correctWords = correctText.split(/\s+/).filter((w) => w.length > 0);
         correct = userText === correctText
-          || (correctWords.length <= 3 && userWords.some((w) => w === correctText || correctText === w))
+          || (correctWords.length <= 3 && correctWords.every((w) => userText.includes(w)))
           || (correctWords.length > 3 && correctWords.filter((w) => w.length > 3).every((w) => userText.includes(w)));
       } else {
         correct = userText === correctText;
@@ -162,20 +161,24 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
   );
 
   const nextQuestion = useCallback(() => {
-    if (!session) return;
-    if (session.currentIndex + 1 >= session.questions.length) {
-      setSession((s) => (s ? { ...s, completed: true } : s));
-      setPhase("results");
-    } else {
-      setSession((s) => (s ? { ...s, currentIndex: s.currentIndex + 1 } : s));
-      setPhase("answering");
+    let nextPhase: Phase = "answering";
+    setSession((s) => {
+      if (!s) return s;
+      if (s.currentIndex + 1 >= s.questions.length) {
+        nextPhase = "results";
+        return { ...s, completed: true };
+      }
+      nextPhase = "answering";
+      return { ...s, currentIndex: s.currentIndex + 1 };
+    });
+    setPhase(nextPhase);
+    if (nextPhase === "answering") {
       setSelectedAnswer(null);
       setTextAnswer("");
     }
-  }, [session]);
+  }, []);
 
   const retryQuestion = useCallback(() => {
-    if (!session) return;
     setSession((s) => {
       if (!s) return s;
       return { ...s, answers: s.answers.slice(0, -1) };
@@ -183,7 +186,7 @@ export function QuizTab({ sourceText, knowledge }: QuizTabProps) {
     setSelectedAnswer(null);
     setTextAnswer("");
     setPhase("answering");
-  }, [session]);
+  }, []);
 
   const backToSetup = useCallback(() => {
     setSession(null);
