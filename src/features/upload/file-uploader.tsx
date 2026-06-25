@@ -39,15 +39,15 @@ async function extractTextFromFile(file: File): Promise<string> {
       const { extractPdfTextClient } = await import("@/lib/extract-pdf-client");
       return await extractPdfTextClient(file);
     } catch {
-      const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onload = () => {
+          const dataUrl = reader.result as string;
+          resolve(dataUrl.split(",")[1] ?? "");
+        };
         reader.onerror = () => reject(new Error("Failed to read file"));
-        reader.readAsArrayBuffer(file);
+        reader.readAsDataURL(file);
       });
-      const base64 = btoa(
-        new Uint8Array(buffer).reduce((s, b) => s + String.fromCharCode(b), "")
-      );
       const result = await extractPdfServerAction(base64);
       if (result.success && result.text) return result.text;
       throw new Error(result.error ?? "Could not extract text from PDF.");

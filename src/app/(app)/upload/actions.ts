@@ -93,8 +93,8 @@ export async function extractPdfServerAction(
       return { success: false, error: "No text found — this may be a scanned document or image-only PDF." };
     }
     return { success: true, text };
-  } catch {
-    return { success: false, error: "Could not read this PDF on the server." };
+  } catch (e) {
+    return { success: false, error: `Server PDF error: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 
