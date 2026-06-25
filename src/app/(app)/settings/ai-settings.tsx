@@ -57,6 +57,11 @@ export function AISettings() {
     }
   }, [provider]);
 
+  const isLocal = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  const visibleProviders = isLocal
+    ? PROVIDER_OPTIONS
+    : PROVIDER_OPTIONS.filter((o) => o.value !== "ollama");
+
   const selectedOption = PROVIDER_OPTIONS.find((o) => o.value === provider);
   const requiresKey = selectedOption?.requiresKey ?? false;
   const hasLocalInfo = selectedOption && "localInfo" in selectedOption && !!selectedOption.localInfo;
@@ -136,7 +141,7 @@ export function AISettings() {
               }}
               className="border-input bg-background focus:ring-ring h-10 w-full rounded-lg border px-3 text-sm focus:ring-2 focus:outline-none"
             >
-              {PROVIDER_OPTIONS.map((opt) => (
+              {visibleProviders.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
