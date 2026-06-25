@@ -124,12 +124,10 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
       const userText = answer.trim().toLowerCase();
       const correctText = q.correctAnswer.trim().toLowerCase();
       let correct = false;
-      if (userText.length === 0) {
+      if (q.type === "essay") {
         correct = false;
-      } else if (q.type === "essay") {
-        const keywords = correctText.split(/\s+/).filter((w) => w.length > 3);
-        const matchCount = keywords.filter((w) => userText.includes(w)).length;
-        correct = keywords.length > 0 && matchCount / keywords.length >= 0.4;
+      } else if (userText.length === 0) {
+        correct = false;
       } else if (q.type === "short_answer" || q.type === "fill_in_blank") {
         const correctWords = correctText.split(/\s+/).filter((w) => w.length > 0);
         correct = userText === correctText
@@ -141,6 +139,8 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
 
       setSelectedAnswer(answer);
 
+      const isEssay = q.type === "essay";
+
       let nextPhase: Phase = "answering";
       setSession((s) => {
         if (!s) return s;
@@ -151,7 +151,7 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
         const practiceMode = s.config.mode === "practice";
         const lastQuestion = s.currentIndex + 1 >= s.questions.length;
 
-        if (practiceMode) {
+        if (practiceMode || isEssay) {
           nextPhase = "answered";
           return { ...s, answers: newAnswers };
         }
@@ -352,34 +352,90 @@ export function QuizTab({ sourceText, knowledge, questionBank, onBankUpdate }: Q
             onSubmit={submitAnswer}
           />
 
-          {phase === "answered" && isPractice && currentAnswer && (
+          {phase === "answered" && (isPractice || question.type === "essay") && currentAnswer && (
             <div className="mt-4 flex flex-col gap-3">
-              <div
-                className={cn(
-                  "rounded-lg p-3 text-sm",
-                  currentAnswer.correct
-                    ? "bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200"
-                    : "bg-destructive/5 text-destructive"
-                )}
-              >
-                {currentAnswer.correct ? "Correct!" : "Incorrect"}
-              </div>
-              <p className="text-muted-foreground text-sm">
-                {question.explanation}
-              </p>
-              <div className="flex gap-2">
-                {!currentAnswer.correct && (
-                  <Button variant="outline" onClick={retryQuestion}>
-                    <RotateCcw className="size-4" />
-                    Retry
-                  </Button>
-                )}
-                <Button onClick={nextQuestion} className="flex-1">
-                  {session.currentIndex + 1 >= total
-                    ? "See Results"
-                    : "Next Question"}
-                </Button>
-              </div>
+              {question.type === "essay" ? (
+                <>
+                  <div className="rounded-lg border p-3">
+                    <p className="mb-1 text-xs font-medium">Model answer:</p>
+                    <p className="text-muted-foreground text-sm">{question.correctAnswer}</p>
+                  </div>
+                  <p className="text-muted-foreground text-sm">{question.explanation}</p>
+                  {!currentAnswer.correct ? (
+                    <>
+                      <p className="text-center text-sm font-medium">How did you do?</p>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => {
+                            setSession((s) => {
+                              if (!s) return s;
+                              const updated = s.answers.map((a, i) =>
+                                i === s.answers.length - 1 ? { ...a, correct: false } : a
+                              );
+                              return { ...s, answers: updated };
+                            });
+                            nextQuestion();
+                          }}
+                        >
+                          <XCircle className="size-4" />
+                          Needs Work
+                        </Button>
+                        <Button
+                          className="flex-1"
+                          onClick={() => {
+                            setSession((s) => {
+                              if (!s) return s;
+                              const updated = s.answers.map((a, i) =>
+                                i === s.answers.length - 1 ? { ...a, correct: true } : a
+                              );
+                              return { ...s, answers: updated };
+                            });
+                            nextQuestion();
+                          }}
+                        >
+                          <CheckCircle className="size-4" />
+                          Got It Right
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <Button onClick={nextQuestion} className="w-full">
+                      {session.currentIndex + 1 >= total ? "See Results" : "Next Question"}
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div
+                    className={cn(
+                      "rounded-lg p-3 text-sm",
+                      currentAnswer.correct
+                        ? "bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-200"
+                        : "bg-destructive/5 text-destructive"
+                    )}
+                  >
+                    {currentAnswer.correct ? "Correct!" : "Incorrect"}
+                  </div>
+                  <p className="text-muted-foreground text-sm">
+                    {question.explanation}
+                  </p>
+                  <div className="flex gap-2">
+                    {!currentAnswer.correct && (
+                      <Button variant="outline" onClick={retryQuestion}>
+                        <RotateCcw className="size-4" />
+                        Retry
+                      </Button>
+                    )}
+                    <Button onClick={nextQuestion} className="flex-1">
+                      {session.currentIndex + 1 >= total
+                        ? "See Results"
+                        : "Next Question"}
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </CardContent>

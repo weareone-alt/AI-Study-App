@@ -20,16 +20,16 @@ const TYPE_PROMPTS: Record<
     example: `{"type":"true_false","question":"Community health nursing focuses only on individual patients.","options":["True","False"],"correctAnswer":"False","explanation":"Community health nursing is population-focused and community-oriented, not limited to individual patients.","sourceConcept":"Community Health Nursing"}`,
   },
   short_answer: {
-    instruction: "short answer questions (no options field)",
-    example: `{"type":"short_answer","question":"What does WHO define as health?","correctAnswer":"A state of complete physical, mental and social well-being and not merely an absence of disease or infirmity","explanation":"This definition emphasizes well-being across all dimensions, not just the absence of illness.","sourceConcept":"WHO Health Definition"}`,
+    instruction: "short answer questions (no options field). correctAnswer MUST be 1-5 words only — the key term or phrase, NOT a full sentence",
+    example: `{"type":"short_answer","question":"What organization defines health as a state of complete physical, mental and social well-being?","correctAnswer":"WHO","explanation":"The World Health Organization (WHO) defines health broadly as complete well-being, not just absence of disease.","sourceConcept":"WHO Health Definition"}`,
   },
   fill_in_blank: {
-    instruction: "fill in the blank with ___ marking the blank",
+    instruction: "fill in the blank with ___ marking the blank. correctAnswer MUST be exactly 1-2 words",
     example: `{"type":"fill_in_blank","question":"The ___ Model views health as the absence of disease.","correctAnswer":"Clinical","explanation":"The Clinical Model is the most narrow view of health, defining it simply as no disease present.","sourceConcept":"Health Models"}`,
   },
   essay: {
-    instruction: "essay questions with a model answer",
-    example: `{"type":"essay","question":"Compare and contrast public health and community health nursing.","correctAnswer":"Public health focuses on promoting and protecting health at the population level through disease prevention and health promotion. Community health nursing is a population-focused, community-oriented approach that includes medical treatment, rehabilitation, health education, and research.","explanation":"A strong answer distinguishes the scope and focus of each discipline.","sourceConcept":"Public Health vs Community Health Nursing"}`,
+    instruction: "essay questions with a detailed model answer for self-assessment",
+    example: `{"type":"essay","question":"Compare and contrast public health and community health nursing.","correctAnswer":"Public health focuses on promoting and protecting health at the population level through disease prevention and health promotion. Community health nursing is a population-focused, community-oriented approach that includes medical treatment, rehabilitation, health education, and research.","explanation":"A strong answer should: (1) define both disciplines, (2) identify at least 2 similarities, (3) identify at least 2 differences.","sourceConcept":"Public Health vs Community Health Nursing"}`,
   },
 };
 
@@ -103,6 +103,9 @@ RULES:
 - For application questions, create a realistic scenario and ask the student to apply a concept
 - correctAnswer must exactly match one of the option strings — never return indexes or letters
 - For true_false: options must be ["True", "False"], correctAnswer must be "True" or "False"
+- For fill_in_blank: correctAnswer must be 1-2 words ONLY. Design the question so a single key term fills the blank
+- For short_answer: correctAnswer must be 1-5 words ONLY. Put the detail in explanation, keep the answer short and exact
+- For essay: correctAnswer should be a full model answer (2-4 sentences). Student will self-assess against it
 - For short_answer/fill_in_blank/essay: do NOT include options
 
 MATERIAL:
