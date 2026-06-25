@@ -53,6 +53,6 @@ export async function extractPdfTextClient(file: File): Promise<string> {
     if (msg.includes("No text found")) {
       throw new Error(msg);
     }
-    throw new Error("Could not read this PDF. The file may be corrupted or in an unsupported format.");
+    throw new Error(`PDF error: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
