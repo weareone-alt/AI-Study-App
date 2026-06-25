@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Bot, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,11 +10,14 @@ import { Button } from "@/components/ui/button";
 import { navItems } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 import { getProviderConfig, PROVIDER_OPTIONS } from "@/lib/storage/provider-storage";
+import { getRateLimitAction } from "@/app/(app)/settings/actions";
 
 export function Sidebar() {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [providerLabel, setProviderLabel] = useState("");
+  const [rateDot, setRateDot] = useState("bg-green-500");
+  const [rateDetail, setRateDetail] = useState("");
 
   useEffect(() => {
     function updateLabel() {
@@ -34,6 +37,33 @@ export function Sidebar() {
       window.removeEventListener("storage", updateLabel);
     };
   }, [pathname]);
+
+  useEffect(() => {
+    function checkRate() {
+      getRateLimitAction().then((rl) => {
+        if (!rl || !rl.requestsLimit) {
+          setRateDot("bg-green-500");
+          setRateDetail("");
+          return;
+        }
+        const remaining = rl.requestsRemaining ?? rl.requestsLimit;
+        const pct = remaining / rl.requestsLimit;
+        if (pct <= 0) {
+          setRateDot("bg-red-500");
+          setRateDetail("Limit reached");
+        } else if (pct <= 0.2) {
+          setRateDot("bg-amber-500");
+          setRateDetail(`${remaining} left`);
+        } else {
+          setRateDot("bg-green-500");
+          setRateDetail(`${remaining}/${rl.requestsLimit}`);
+        }
+      }).catch(() => {});
+    }
+    checkRate();
+    const interval = setInterval(checkRate, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <aside
@@ -106,13 +136,21 @@ export function Sidebar() {
           <Link
             href="/settings"
             className={cn(
-              "bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors",
+              "bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors",
               collapsed ? "justify-center" : ""
             )}
-            title={`AI Provider: ${providerLabel}`}
+            title={`${providerLabel}${rateDetail ? ` — ${rateDetail}` : ""}`}
           >
-            <span className="size-1.5 shrink-0 rounded-full bg-green-500" />
-            {!collapsed && <span className="truncate">{providerLabel}</span>}
+            <Bot className="size-3.5 shrink-0" />
+            <span className={cn("size-1.5 shrink-0 rounded-full", rateDot)} />
+            {!collapsed && (
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate">{providerLabel}</span>
+                {rateDetail && (
+                  <span className="text-[10px] opacity-70">{rateDetail}</span>
+                )}
+              </span>
+            )}
           </Link>
         )}
         <div className={collapsed ? "" : "flex justify-end"}>
