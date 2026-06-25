@@ -79,8 +79,8 @@ export async function generateQuizService(
       errorMsg += " Check your AI provider in Settings.";
     } else if (lastPipelineError.includes("timed out")) {
       errorMsg += " The AI provider timed out. Try a smaller question count or switch providers.";
-    } else if (lastPipelineError.includes("rate limit") || lastPipelineError.includes("429")) {
-      errorMsg += " Rate limit reached. Wait a moment and try again.";
+    } else if (lastPipelineError.includes("rate limit") || lastPipelineError.includes("429") || lastPipelineError.includes("tokens") || lastPipelineError.includes("Rate limit")) {
+      errorMsg += " Rate limit reached. Wait 1 minute for tokens to reset, then try again.";
     } else {
       errorMsg += " Try a different question type or difficulty. Check your AI provider in Settings.";
     }
