@@ -69,15 +69,21 @@ export function getProviderConfig(): ProviderConfig | null {
       validProviders.includes((parsed as Record<string, unknown>).provider as string)
     ) {
       const provider = (parsed as Record<string, unknown>).provider as ProviderConfig["provider"];
+      const obj = parsed as Record<string, unknown>;
       const settings = readPerProviderSettings();
       let saved = settings[provider];
       if (!saved) {
-        const legacyApiKey = (parsed as Record<string, unknown>).apiKey;
+        const legacyApiKey = obj.apiKey;
         if (typeof legacyApiKey === "string" && legacyApiKey.length > 0) {
           saved = { apiKey: legacyApiKey };
           settings[provider] = saved;
           writePerProviderSettings(settings);
         }
+      }
+      if (obj.model || obj.apiKey) {
+        try {
+          localStorage.setItem(PROVIDER_KEY, JSON.stringify({ provider }));
+        } catch { /* ignore */ }
       }
       return {
         provider,
