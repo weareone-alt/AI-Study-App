@@ -108,7 +108,8 @@ export function ProviderStatus() {
         "fixed z-40 flex cursor-grab items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs shadow-sm select-none touch-none lg:hidden",
         "bg-background/90 backdrop-blur",
         rate.status === "critical" && "border-red-500/50",
-        rate.status === "warning" && "border-amber-500/50",
+        rate.status === "low" && "border-orange-500/50",
+        rate.status === "half" && "border-amber-400/50",
       )}
       style={{ left: pos.x, top: pos.y }}
       title={rate.detail || label}
