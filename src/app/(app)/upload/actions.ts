@@ -17,9 +17,9 @@ function cleanText(raw: string): string {
     .replace(/\r/g, "\n")
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
     .replace(/\n{3,}/g, "\n\n")
-    .replace(/[ \t]+/g, " ")
+    .replace(/ {2,}/g, " ")
     .split("\n")
-    .map((line) => line.trim())
+    .map((line) => line.trimEnd())
     .join("\n")
     .trim();
 }

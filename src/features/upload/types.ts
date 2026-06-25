@@ -49,4 +49,7 @@ export const ALL_ACCEPTED_MIME_TYPES = Object.values(
   ACCEPTED_FILE_TYPES
 ).flatMap((t) => t.mimeTypes);
 
-export const ACCEPT_STRING = ALL_ACCEPTED_MIME_TYPES.join(",");
+export const ACCEPT_STRING = [
+  ...ALL_ACCEPTED_MIME_TYPES,
+  ...ALL_ACCEPTED_EXTENSIONS.map((ext) => `.${ext}`),
+].join(",");

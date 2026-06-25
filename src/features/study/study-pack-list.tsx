@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useMounted } from "@/hooks/use-mounted";
-import type { StudyPack } from "@/lib/ai/ai-types";
+import type { StudyPack, StudyGuideSection } from "@/lib/ai/ai-types";
 import {
   deleteStudyPack,
   getStudyPacks,
@@ -92,8 +92,21 @@ export function StudyPackList({ mode = "library" }: StudyPackListProps) {
           "sourceFilename" in data &&
           "generatedAt" in data
         ) {
-          const pack = data as StudyPack;
-          pack.id = crypto.randomUUID();
+          const raw = data as Record<string, unknown>;
+          const pack: StudyPack = {
+            id: crypto.randomUUID(),
+            sourceFilename: String(raw.sourceFilename ?? ""),
+            sourceText: String(raw.sourceText ?? ""),
+            summary: String(raw.summary ?? ""),
+            flashcards: Array.isArray(raw.flashcards) ? raw.flashcards : [],
+            quiz: Array.isArray(raw.quiz) ? raw.quiz : [],
+            studyGuide: Array.isArray(raw.studyGuide ?? raw.study_guide) ? (raw.studyGuide ?? raw.study_guide) as StudyGuideSection[] : [],
+            glossary: Array.isArray(raw.glossary) ? raw.glossary : [],
+            generatedAt: String(raw.generatedAt ?? new Date().toISOString()),
+            status: "completed",
+            knowledge: raw.knowledge as StudyPack["knowledge"],
+            questionBank: Array.isArray(raw.questionBank) ? raw.questionBank : undefined,
+          };
           saveStudyPack(pack);
           setPacks(getStudyPacks());
         } else {

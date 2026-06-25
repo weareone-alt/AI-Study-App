@@ -225,8 +225,8 @@ export function ConceptsTab({ knowledge }: ConceptsTabProps) {
               <h3 className="text-sm font-semibold text-red-600 dark:text-red-400">
                 Critical Concepts
               </h3>
-              {critical.map((c) => (
-                <ConceptCard key={c.name} concept={c} knowledge={knowledge} />
+              {critical.map((c, i) => (
+                <ConceptCard key={`critical-${i}-${c.name}`} concept={c} knowledge={knowledge} />
               ))}
             </div>
           )}
@@ -235,8 +235,8 @@ export function ConceptsTab({ knowledge }: ConceptsTabProps) {
               <h3 className="text-sm font-semibold text-amber-600 dark:text-amber-400">
                 Important Concepts
               </h3>
-              {important.map((c) => (
-                <ConceptCard key={c.name} concept={c} knowledge={knowledge} />
+              {important.map((c, i) => (
+                <ConceptCard key={`important-${i}-${c.name}`} concept={c} knowledge={knowledge} />
               ))}
             </div>
           )}
@@ -245,8 +245,8 @@ export function ConceptsTab({ knowledge }: ConceptsTabProps) {
               <h3 className="text-muted-foreground text-sm font-semibold">
                 Supporting Concepts
               </h3>
-              {supporting.map((c) => (
-                <ConceptCard key={c.name} concept={c} knowledge={knowledge} />
+              {supporting.map((c, i) => (
+                <ConceptCard key={`supporting-${i}-${c.name}`} concept={c} knowledge={knowledge} />
               ))}
             </div>
           )}

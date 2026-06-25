@@ -104,10 +104,12 @@ export function StudyGuideTab({
               Quick Guide from Knowledge
             </Button>
           )}
-          <Button onClick={generate}>
-            <Sparkles className="size-4" />
-            Generate with AI
-          </Button>
+          {sourceText && (
+            <Button onClick={generate}>
+              <Sparkles className="size-4" />
+              Generate with AI
+            </Button>
+          )}
         </div>
         {error && (
           <p className="text-destructive text-center text-sm" role="alert">

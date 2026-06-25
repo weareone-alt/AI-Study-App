@@ -13,7 +13,7 @@ function isLocal(): boolean {
   const orchestrator = getOrchestrator();
   const dc = orchestrator.getDynamicConfig();
   const provider = dc?.provider ?? process.env.AI_PROVIDER ?? "ollama";
-  return provider === "ollama";
+  return provider.toLowerCase() === "ollama";
 }
 
 function getMaxInput(): number {
@@ -388,9 +388,12 @@ function mergeKnowledge(parts: DocumentKnowledge[]): DocumentKnowledge {
   merged.headings = dedupByKey(merged.headings, (h) => h.text);
   merged.terms = dedupByKey(merged.terms, (t) => t.term);
   merged.concepts = dedupByKey(merged.concepts, (c) => c.name);
+  merged.relationships = dedupByKey(merged.relationships, (r) => `${r.from}|${r.type}|${r.to}`);
   merged.people = dedupByKey(merged.people, (p) => p.name);
   merged.processes = dedupByKey(merged.processes, (p) => p.name);
+  merged.examples = dedupByKey(merged.examples, (e) => `${e.concept}|${e.example}`);
   merged.questions = dedupByKey(merged.questions, (q) => q.question);
+  merged.commonMistakes = dedupByKey(merged.commonMistakes, (m) => `${m.concept}|${m.mistake}`);
 
   merged.terms.sort((a, b) => a.term.localeCompare(b.term));
 

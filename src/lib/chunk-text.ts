@@ -5,15 +5,18 @@ export function chunkText(
   chunkSize: number = CHUNK_SIZE,
   overlap: number = CHUNK_OVERLAP
 ): TextChunk[] {
-  if (!text.trim()) return [];
+  const trimmed = text.trim();
+  if (!trimmed) return [];
 
-  const words = text.split(/\s+/);
+  if (overlap >= chunkSize) overlap = Math.floor(chunkSize / 4);
+
+  const words = trimmed.split(/\s+/);
 
   if (words.length <= chunkSize) {
     return [
       {
         index: 0,
-        text: text.trim(),
+        text: trimmed,
         wordCount: words.length,
       },
     ];

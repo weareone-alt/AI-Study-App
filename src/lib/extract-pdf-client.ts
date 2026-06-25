@@ -14,19 +14,23 @@ function initWorker() {
 export async function extractPdfTextClient(file: File): Promise<string> {
   initWorker();
 
-  const buffer = await file.arrayBuffer();
-  const pdf = await getDocument({ data: buffer }).promise;
-  const pages: string[] = [];
+  try {
+    const buffer = await file.arrayBuffer();
+    const pdf = await getDocument({ data: buffer }).promise;
+    const pages: string[] = [];
 
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-    const text = content.items
-      .filter((item) => "str" in item)
-      .map((item) => (item as { str: string }).str)
-      .join(" ");
-    pages.push(text);
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      const text = content.items
+        .filter((item) => "str" in item)
+        .map((item) => (item as { str: string }).str)
+        .join(" ");
+      pages.push(text);
+    }
+
+    return pages.join("\n\n");
+  } catch {
+    throw new Error("Could not read this PDF. The file may be corrupted or password-protected.");
   }
-
-  return pages.join("\n\n");
 }

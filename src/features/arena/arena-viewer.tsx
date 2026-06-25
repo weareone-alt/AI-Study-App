@@ -116,7 +116,7 @@ export function ArenaViewer({ packId }: { packId: string }) {
       </div>
 
       <div id={`panel-${activeTab}`} role="tabpanel" aria-label={activeTab}>
-        <ErrorBoundary feature={`Arena:${activeTab}`} fallbackHome="/study">
+        <ErrorBoundary feature={`Arena:${activeTab}`} fallbackHome="/arena">
           {activeTab === "quiz" && (
             <QuizTab
               sourceText={pack.sourceText ?? ""}
