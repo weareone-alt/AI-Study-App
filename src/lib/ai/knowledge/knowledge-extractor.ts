@@ -336,7 +336,9 @@ export function splitIntoChunks(text: string, maxChunkSize: number): string[] {
   for (const para of paragraphs) {
     if (para.length > maxChunkSize) {
       if (current.trim()) chunks.push(current.trim());
-      chunks.push(para.slice(0, maxChunkSize));
+      for (let i = 0; i < para.length; i += maxChunkSize) {
+        chunks.push(para.slice(i, i + maxChunkSize));
+      }
       current = "";
       continue;
     }
