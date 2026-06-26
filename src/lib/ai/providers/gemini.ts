@@ -67,24 +67,22 @@ export function createGeminiProvider(
 
         return { text, rateLimit };
       } catch (error) {
-        if (
-          error instanceof Error &&
-          (error.message.includes("429") ||
-            error.message.includes("RESOURCE_EXHAUSTED") ||
-            error.message.includes("quota"))
-        ) {
-          const limits = GEMINI_FREE_LIMITS[modelId] ?? DEFAULT_LIMITS;
-          const rateError = new Error(
-            `Gemini rate limit reached (free tier: ${limits.rpm} RPM). Wait 1 minute and try again.`
+        const msg = error instanceof Error ? error.message : String(error);
+
+        if (msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED")) {
+          throw new Error(
+            `Gemini rate limit hit. Wait 1 minute and try again. (${msg.slice(0, 100)})`
           );
-          rateError.name = "RateLimitError";
-          throw rateError;
+        }
+        if (msg.includes("quota")) {
+          throw new Error(
+            `Gemini quota exceeded. Check your API key billing at aistudio.google.com. (${msg.slice(0, 100)})`
+          );
         }
         if (
-          error instanceof Error &&
-          (error.message.includes("401") ||
-            error.message.includes("UNAUTHENTICATED") ||
-            error.message.includes("invalid authentication"))
+          msg.includes("401") ||
+          msg.includes("UNAUTHENTICATED") ||
+          msg.includes("invalid authentication")
         ) {
           throw new Error(
             "Invalid Gemini API key. Get a free key at aistudio.google.com/apikey"
