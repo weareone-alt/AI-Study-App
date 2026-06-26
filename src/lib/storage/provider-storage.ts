@@ -137,7 +137,7 @@ export const PROVIDER_OPTIONS = [
     models: [
       { name: "gemini-2.0-flash-lite", rpm: "30 RPM", quality: "Fast, good for study content" },
       { name: "gemini-2.0-flash", rpm: "15 RPM", quality: "Better quality, slower limit" },
-      { name: "gemini-1.5-flash", rpm: "15 RPM", quality: "Stable, good structured output" },
+      { name: "gemini-1.5-flash-latest", rpm: "15 RPM", quality: "Stable, good structured output" },
     ],
   },
   {

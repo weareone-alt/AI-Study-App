@@ -14,7 +14,7 @@ const DEFAULT_LIMITS = { rpm: 15, tpm: 1000000, rpd: 1500 };
 const GEMINI_FREE_LIMITS: Record<string, { rpm: number; tpm: number; rpd: number }> = {
   "gemini-2.0-flash-lite": { rpm: 30, tpm: 1000000, rpd: 1500 },
   "gemini-2.0-flash": DEFAULT_LIMITS,
-  "gemini-1.5-flash": DEFAULT_LIMITS,
+  "gemini-1.5-flash-latest": DEFAULT_LIMITS,
 };
 
 export function createGeminiProvider(
