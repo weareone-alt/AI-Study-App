@@ -43,9 +43,9 @@ export function AISettings() {
       setProvider(config.provider);
       setApiKey(config.apiKey ?? "");
       const savedModel = config.model ?? "";
-      if (config.provider === "ollama" && !savedModel) {
-        const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
-        setModel(ollamaOption?.defaultModel ?? "");
+      if (!savedModel) {
+        const option = PROVIDER_OPTIONS.find((o) => o.value === config.provider);
+        setModel(option?.defaultModel ?? "");
       } else {
         setModel(savedModel);
       }
@@ -90,6 +90,7 @@ export function AISettings() {
   const selectedOption = PROVIDER_OPTIONS.find((o) => o.value === provider);
   const requiresKey = selectedOption?.requiresKey ?? false;
   const hasLocalInfo = selectedOption && "localInfo" in selectedOption && !!selectedOption.localInfo;
+  const hasModelList = selectedOption && "models" in selectedOption && Array.isArray((selectedOption as Record<string, unknown>).models);
 
   const handleTest = useCallback(async () => {
     setTestStatus("testing");
@@ -154,9 +155,9 @@ export function AISettings() {
                 setProvider(next);
                 setApiKey(saved.apiKey ?? "");
                 const savedModel = saved.model ?? "";
-                if (next === "ollama" && !savedModel) {
-                  const ollamaOption = PROVIDER_OPTIONS.find((o) => o.value === "ollama");
-                  setModel(ollamaOption?.defaultModel ?? "");
+                if (!savedModel) {
+                  const option = PROVIDER_OPTIONS.find((o) => o.value === next);
+                  setModel(option?.defaultModel ?? "");
                 } else {
                   setModel(savedModel);
                 }
@@ -305,6 +306,24 @@ export function AISettings() {
                 {selectedOption.localInfo!.models.map((m) => (
                   <option key={m.name} value={m.name}>
                     {m.name} ({m.ram} · {m.quality}){installedModels.includes(m.name) ? " ✓" : ""}
+                  </option>
+                ))}
+              </select>
+            ) : hasModelList && selectedOption && "models" in selectedOption ? (
+              <select
+                id="model"
+                value={model}
+                onChange={(e) => {
+                  setModel(e.target.value);
+                  setTestStatus("idle");
+                  setTestMessage("");
+                  setSaved(false);
+                }}
+                className="border-input bg-background focus:ring-ring h-10 w-full rounded-lg border px-3 text-sm focus:ring-2 focus:outline-none"
+              >
+                {(selectedOption as unknown as { models: { name: string; rpm: string; quality: string }[] }).models.map((m) => (
+                  <option key={m.name} value={m.name}>
+                    {m.name} ({m.rpm} · {m.quality})
                   </option>
                 ))}
               </select>

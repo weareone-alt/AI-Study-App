@@ -129,11 +129,16 @@ export const PROVIDER_OPTIONS = [
   },
   {
     value: "gemini",
-    label: "Google Gemini",
+    label: "Google Gemini (Free)",
     requiresKey: true,
-    description: "Google's AI with free tier. Fast and good at structured output.",
+    description: "Google's AI with generous free tier (1500 req/day). Get a free key at aistudio.google.com.",
     keyUrl: "https://aistudio.google.com/apikey",
-    defaultModel: "gemini-2.0-flash",
+    defaultModel: "gemini-2.0-flash-lite",
+    models: [
+      { name: "gemini-2.0-flash-lite", rpm: "30 RPM", quality: "Fast, good for study content" },
+      { name: "gemini-2.0-flash", rpm: "15 RPM", quality: "Better quality, slower limit" },
+      { name: "gemini-1.5-flash", rpm: "15 RPM", quality: "Stable, good structured output" },
+    ],
   },
   {
     value: "openai",
